@@ -4,6 +4,38 @@ export async function getCompanies() {
   return response.json();
 }
 
+export async function searchCompanies(options = {}) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(options)) {
+    if (value !== undefined && value !== null && value !== '') query.set(key, String(value));
+  }
+  const response = await fetch(`/api/search?${query}`);
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'Unable to search companies.');
+  return result;
+}
+
+export async function getCompany(slug) {
+  const response = await fetch(`/api/companies/${encodeURIComponent(slug)}`);
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'Unable to load the company.');
+  return result;
+}
+
+export async function getCompanyReviews(slug) {
+  const response = await fetch(`/api/companies/${encodeURIComponent(slug)}/reviews`);
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'Unable to load company reviews.');
+  return result;
+}
+
+export async function getRecentReviews(limit = 8) {
+  const response = await fetch(`/api/reviews?limit=${encodeURIComponent(limit)}`);
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'Unable to load recent reviews.');
+  return result;
+}
+
 export async function getPostgresHealth() {
   const response = await fetch('/api/health');
   if (!response.ok) throw new Error('Database health check failed.');

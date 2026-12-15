@@ -6,9 +6,12 @@ export default async function handler(request, response) {
     await initializeDatabase();
     const sql = getDatabase();
     const companies = await sql`
-      SELECT name, slug, domain, category, location, city, rating, review_count,
-             claimed, verified, mark, description
-      FROM companies
+      SELECT c.name, c.slug, c.domain, c.category, c.location, c.city, c.rating, c.review_count,
+             c.claimed, c.verified, c.mark, c.description,
+             (SELECT COUNT(*) FROM reviews r
+              WHERE r.company_slug = c.slug AND r.verification_status = 'verified') AS verified_review_count
+      FROM companies c
+      WHERE c.is_sample = FALSE
       ORDER BY review_count DESC
     `;
     return response.status(200).json(companies);
