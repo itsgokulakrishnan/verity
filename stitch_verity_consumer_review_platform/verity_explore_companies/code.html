@@ -1,0 +1,530 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VERITY — Discover companies</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'forest-teal': '#1D4ED8',
+        'forest-teal-dark': '#1E3A8A',
+        'on-forest-teal': '#FFFFFF',
+        'forest-teal-tint': '#F0F6FF',
+        'forest-teal-soft': '#DBEAFE',
+        'ink-main': '#0F172A',
+        'ink-secondary': '#64748B',
+        'ink-muted': '#475569',
+        'surface': '#FFFFFF',
+        'on-surface': '#0F172A',
+        'surface-alt': '#F8FAFC',
+        'on-surface-alt': '#0F172A',
+        'surface-elevated': '#FFFFFF',
+        'border-subtle': '#E2E8F0',
+        'border-strong': '#CBD5E1',
+        'positive': '#2563EB',
+        'positive-container': '#EFF6FF',
+        'on-positive-container': '#1E40AF',
+        'warning': '#B45309',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#DC2626',
+        'error-solid': '#B91C1C',
+        'on-error-solid': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'gutter-2xl': '32px',
+        'section-sm': '40px',
+        'section-lg': '64px',
+        'section-xl': '80px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface-alt text-ink-main font-body min-h-[1024px] flex flex-col antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Global Navigation -->
+  <header class="sticky top-0 z-40 bg-surface border-b border-border-subtle">
+    <div class="max-w-[1280px] mx-auto px-gutter-lg md:px-gutter-2xl h-16 flex items-center justify-between gap-gutter-lg">
+      <a href="../homepage/VerityHomepage.html" class="inline-flex items-center gap-gutter-sm shrink-0">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <rect width="28" height="28" rx="7" fill="#1D4ED8"></rect>
+          <path d="M8.5 14.3L12.1 17.9L19.5 10.1" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+        <span data-design-text-token="headline-sm" class="font-headline text-headline-sm tracking-tight text-ink-main font-bold">VERITY</span>
+      </a>
+
+      <nav aria-label="Main navigation" class="hidden lg:flex items-center gap-gutter-2xl">
+        <a href="ExploreCompanies.html" aria-current="page" class="font-label text-label-lg text-forest-teal">Explore companies</a>
+        <a href="../homepage/VerityHomepage.html#categories" class="font-label text-label-lg text-ink-muted hover:text-forest-teal transition-colors">Categories</a>
+        <a href="../homepage/VerityHomepage.html#how-it-works" class="font-label text-label-lg text-ink-muted hover:text-forest-teal transition-colors">How it works</a>
+      </nav>
+
+      <div class="flex items-center gap-gutter-md">
+        <a href="../homepage/VerityHomepage.html#for-businesses" class="hidden xl:inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-forest-teal-tint text-forest-teal hover:bg-forest-teal-soft font-label text-label-md">For businesses</a>
+        <a href="../write-a-review/WriteAReview.html" class="inline-flex items-center justify-center px-gutter-lg py-gutter-sm rounded bg-forest-teal text-on-forest-teal hover:bg-forest-teal-dark font-label text-label-lg">Write a review</a>
+        <a href="#login" class="hidden md:inline-flex font-label text-label-lg text-ink-main hover:text-forest-teal px-gutter-sm">Log in</a>
+        <a href="#signup" class="hidden md:inline-flex px-gutter-lg py-gutter-sm rounded bg-surface text-ink-main border border-border-subtle hover:bg-surface-alt font-label text-label-lg">Sign up</a>
+        <button id="mobile-menu-btn" type="button" aria-label="Open menu" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded border border-border-subtle text-ink-main">
+          <span class="material-symbols-outlined text-[22px]">menu</span>
+        </button>
+      </div>
+    </div>
+    <div id="mobile-menu" hidden class="lg:hidden border-t border-border-subtle bg-surface px-gutter-lg py-gutter-lg">
+      <nav class="flex flex-col gap-gutter-md">
+        <a href="ExploreCompanies.html" class="font-label text-label-lg text-forest-teal">Explore companies</a>
+        <a href="../homepage/VerityHomepage.html#categories" class="font-label text-label-lg text-ink-main">Categories</a>
+        <a href="../homepage/VerityHomepage.html#how-it-works" class="font-label text-label-lg text-ink-main">How it works</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    <!-- Top Search Header -->
+    <section class="bg-surface border-b border-border-subtle py-gutter-2xl">
+      <div class="max-w-[1280px] mx-auto px-gutter-lg md:px-gutter-2xl flex flex-col gap-gutter-lg">
+        <nav aria-label="Breadcrumb" class="flex items-center gap-gutter-xs font-body text-body-sm text-ink-muted">
+          <a href="../homepage/VerityHomepage.html" class="hover:text-forest-teal">Home</a>
+          <span class="material-symbols-outlined text-[16px]">chevron_right</span>
+          <span class="text-ink-main font-medium">Explore companies</span>
+        </nav>
+
+        <div>
+          <h1 class="font-headline text-headline-lg-mobile md:text-headline-lg text-ink-main">Discover companies.</h1>
+          <p class="font-body text-body-md text-ink-muted mt-gutter-xs">Compare verified ratings, review distributions, and business response rates.</p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-gutter-sm bg-surface p-gutter-sm rounded-lg border border-border-strong shadow-sm focus-within:border-forest-teal focus-within:ring-2 focus-within:ring-forest-teal-soft">
+          <div class="relative flex-1 flex items-center">
+            <span class="material-symbols-outlined text-[20px] text-ink-muted absolute left-gutter-md pointer-events-none">search</span>
+            <input id="discover-search" type="search" placeholder="Search by company name, domain, or keyword..." class="w-full pl-10 pr-gutter-md py-gutter-sm bg-transparent border-0 text-body-md text-ink-main placeholder:text-ink-secondary focus:ring-0 focus:outline-none">
+          </div>
+          <button type="button" class="px-gutter-xl py-gutter-sm rounded bg-forest-teal text-on-forest-teal hover:bg-forest-teal-dark font-label text-label-lg cursor-pointer">Search</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Discovery Grid -->
+    <section class="py-gutter-2xl">
+      <div class="max-w-[1280px] mx-auto px-gutter-lg md:px-gutter-2xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-2xl items-start">
+        <!-- Mobile Filter Trigger -->
+        <div class="lg:hidden flex items-center justify-between">
+          <button id="mobile-filter-toggle" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-surface border border-border-subtle font-label text-label-lg text-ink-main">
+            <span class="material-symbols-outlined text-[18px]">tune</span>
+            <span>Filters</span>
+          </button>
+          <span id="mobile-result-count" class="font-body text-body-sm text-ink-muted tabular-nums">4 companies</span>
+        </div>
+
+        <!-- Left Filter Sidebar -->
+        <aside id="filter-sidebar" class="hidden lg:flex lg:col-span-3 bg-surface border border-border-subtle rounded-md p-gutter-xl flex-col gap-gutter-xl">
+          <div class="flex items-center justify-between pb-gutter-md border-b border-border-subtle">
+            <h2 class="font-headline text-headline-sm text-ink-main">Filters</h2>
+            <button id="reset-filters-btn" type="button" class="font-label text-label-md text-forest-teal hover:underline cursor-pointer">Reset all</button>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="filter-category" class="font-label text-label-md text-ink-main">Industry / Category</label>
+            <select id="filter-category" class="w-full rounded border border-border-subtle bg-surface text-body-sm text-ink-main py-gutter-sm px-gutter-md focus:border-forest-teal focus:ring-forest-teal">
+              <option value="all">All categories</option>
+              <option value="Home &amp; Living">Home &amp; Living</option>
+              <option value="Electronics &amp; Technology">Electronics &amp; Technology</option>
+              <option value="Financial Services">Financial Services</option>
+              <option value="Travel &amp; Hospitality">Travel &amp; Hospitality</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-ink-main">Minimum rating</span>
+            <div class="grid grid-cols-2 gap-gutter-xs">
+              <button type="button" data-rating="0" class="rating-filter-btn px-gutter-sm py-gutter-xs rounded border border-forest-teal bg-forest-teal-tint text-forest-teal font-label text-label-md cursor-pointer">Any</button>
+              <button type="button" data-rating="3.5" class="rating-filter-btn px-gutter-sm py-gutter-xs rounded border border-border-subtle bg-surface text-ink-muted font-label text-label-md cursor-pointer">3.5+ ★</button>
+              <button type="button" data-rating="4.0" class="rating-filter-btn px-gutter-sm py-gutter-xs rounded border border-border-subtle bg-surface text-ink-muted font-label text-label-md cursor-pointer">4.0+ ★</button>
+              <button type="button" data-rating="4.5" class="rating-filter-btn px-gutter-sm py-gutter-xs rounded border border-border-subtle bg-surface text-ink-muted font-label text-label-md cursor-pointer">4.5+ ★</button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="filter-reviews" class="font-label text-label-md text-ink-main">Minimum reviews</label>
+            <select id="filter-reviews" class="w-full rounded border border-border-subtle bg-surface text-body-sm text-ink-main py-gutter-sm px-gutter-md focus:border-forest-teal focus:ring-forest-teal">
+              <option value="0">Any review count</option>
+              <option value="1000">1,000+ reviews</option>
+              <option value="2500">2,500+ reviews</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="filter-location" class="font-label text-label-md text-ink-main">Location</label>
+            <select id="filter-location" class="w-full rounded border border-border-subtle bg-surface text-body-sm text-ink-main py-gutter-sm px-gutter-md focus:border-forest-teal focus:ring-forest-teal">
+              <option value="all">All regions</option>
+              <option value="United States">United States</option>
+              <option value="Canada">Canada</option>
+              <option value="United Kingdom">United Kingdom</option>
+              <option value="Germany">Germany</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-gutter-md pt-gutter-sm border-t border-border-subtle">
+            <label class="flex items-center justify-between gap-gutter-sm cursor-pointer">
+              <span class="font-body text-body-sm text-ink-main">Verified reviews available</span>
+              <input id="filter-verified" type="checkbox" class="rounded border-border-strong text-forest-teal focus:ring-forest-teal">
+            </label>
+            <label class="flex items-center justify-between gap-gutter-sm cursor-pointer">
+              <span class="font-body text-body-sm text-ink-main">Claimed business profile</span>
+              <input id="filter-claimed" type="checkbox" class="rounded border-border-strong text-forest-teal focus:ring-forest-teal">
+            </label>
+          </div>
+        </aside>
+
+        <!-- Right Company Results -->
+        <div class="lg:col-span-9 flex flex-col gap-gutter-lg">
+          <div class="bg-surface border border-border-subtle rounded-md px-gutter-xl py-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+            <p id="desktop-result-count" class="font-body text-body-md text-ink-main tabular-nums">Showing <span class="font-semibold">4</span> of 18,420 companies</p>
+            <div class="flex items-center gap-gutter-sm">
+              <label for="sort-select" class="font-label text-label-md text-ink-muted shrink-0">Sort by:</label>
+              <select id="sort-select" class="rounded border border-border-subtle bg-surface text-body-sm text-ink-main py-gutter-xs pl-gutter-md pr-8 focus:border-forest-teal focus:ring-forest-teal">
+                <option value="relevance">Relevance</option>
+                <option value="highest">Highest rated</option>
+                <option value="most">Most reviewed</option>
+                <option value="recent">Recently reviewed</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="results-list" class="flex flex-col gap-gutter-lg">
+            <!-- Row 1: UrbanNest Interiors -->
+            <article class="company-card bg-surface border border-border-subtle rounded-md p-gutter-xl flex flex-col md:flex-row md:items-center justify-between gap-gutter-xl hover:border-forest-teal hover:shadow-sm transition-all" data-name="urbannest interiors" data-domain="urbannest.co" data-category="Home &amp; Living" data-rating="4.6" data-reviews="1428" data-location="United States" data-verified="true" data-claimed="true">
+              <div class="flex items-start gap-gutter-lg flex-1 min-w-0">
+                <div class="w-14 h-14 rounded-md bg-forest-teal-soft flex items-center justify-center shrink-0">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M4 11L12 4L20 11V20H15V14H9V20H4V11Z" stroke="#1D4ED8" stroke-width="2" stroke-linejoin="round"></path></svg>
+                </div>
+                <div class="flex flex-col gap-gutter-xs min-w-0">
+                  <div class="flex flex-wrap items-center gap-gutter-sm">
+                    <h3 class="font-headline text-headline-sm text-ink-main">UrbanNest Interiors</h3>
+                    <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-positive-container text-on-positive-container font-label text-label-md">
+                      <span class="material-symbols-outlined text-[14px]">verified</span>
+                      <span>Claimed</span>
+                    </span>
+                  </div>
+                  <p class="font-body text-body-sm text-ink-muted">urbannest.co · Home &amp; Living · Portland, OR</p>
+                  <p class="font-body text-body-md text-ink-muted mt-gutter-xs">Modular solid-oak furniture and acoustic home studio pieces with white-glove delivery.</p>
+                </div>
+              </div>
+              <div class="flex flex-row md:flex-col items-center md:items-end justify-between gap-gutter-md shrink-0 md:w-56 pt-gutter-md md:pt-0 border-t md:border-t-0 border-border-subtle">
+                <div class="flex flex-col md:items-end gap-gutter-xs">
+                  <div class="flex items-center gap-gutter-sm">
+                    <div class="flex items-center gap-0.5">
+                      <span class="w-5 h-5 rounded-sm bg-positive text-on-forest-teal flex items-center justify-center text-[12px]">★</span>
+                      <span class="w-5 h-5 rounded-sm bg-positive text-on-forest-teal flex items-center justify-center text-[12px]">★</span>
+                      <span class="w-5 h-5 rounded-sm bg-positive text-on-forest-teal flex items-center justify-center text-[12px]">★</span>
+                      <span class="w-5 h-5 rounded-sm bg-positive text-on-forest-teal flex items-center justify-center text-[12px]">★</span>
+                      <span class="w-5 h-5 rounded-sm bg-positive-container text-on-positive-container flex items-center justify-center text-[12px]">★</span>
+                    </div>
+                    <span class="font-headline text-headline-sm text-ink-main tabular-nums">4.6</span>
+                  </div>
+                  <p class="font-body text-body-sm text-ink-muted tabular-nums text-balance">1,428 reviews · 77% 5-star</p>
+                </div>
+                <a href="../company-profile/UrbanNestInteriors.html" class="px-gutter-lg py-gutter-sm rounded bg-forest-teal text-on-forest-teal hover:bg-forest-teal-dark font-label text-label-lg transition-colors">View company</a>
+              </div>
+            </article>
+
+            <!-- Row 2: Northwind Audio -->
+            <article class="company-card bg-surface border border-border-subtle rounded-md p-gutter-xl flex flex-col md:flex-row md:items-center justify-between gap-gutter-xl hover:border-forest-teal hover:shadow-sm transition-all" data-name="northwind audio" data-domain="northwindaudio.com" data-category="Electronics &amp; Technology" data-rating="4.8" data-reviews="3210" data-location="Canada" data-verified="true" data-claimed="true">
+              <div class="flex items-start gap-gutter-lg flex-1 min-w-0">
+                <div class="w-14 h-14 rounded-md bg-ink-main flex items-center justify-center shrink-0">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7" stroke="#FFFFFF" stroke-width="2"></circle><circle cx="12" cy="12" r="2.5" fill="#2563EB"></circle></svg>
+                </div>
+                <div class="flex flex-col gap-gutter-xs min-w-0">
+                  <div class="flex flex-wrap items-center gap-gutter-sm">
+                    <h3 class="font-headline text-headline-sm text-ink-main">Northwind Audio</h3>
+                    <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-positive-container text-on-positive-container font-label text-label-md">
+                      <span class="material-symbols-outlined text-[14px]">verified</span>
+                      <span>Claimed</span>
+                    </span>
+                  </div>
+                  <p class="font-body text-body-sm text-ink-muted">northwindaudio.com · Electronics &amp; Technology · Vancouver, CA</p>
+                  <p class="font-body text-body-md text-ink-muted mt-gutter-xs">Reference studio monitors and repairable wireless headphones with a 5-year parts guarantee.</p>
+                </div>
+              </div>
+              <div class="flex flex-row md:flex-col items-center md:items-end justify-between gap-gutter-md shrink-0 md:w-56 pt-gutter-md md:pt-0 border-t md:border-t-0 border-border-subtle">
+                <div class="flex flex-col md:items-end gap-gutter-xs">
+                  <div class="flex items-center gap-gutter-sm">
+                    <div class="flex items-center gap-0.5">
+                      <span class="w-5 h-5 rounded-sm bg-positive text-on-forest-teal flex items-center justify-center text-[12px]">★</span>
+                      <span class="w-5 h-5 rounded-sm bg-positive text-on-forest-teal flex items-center justify-center text-[12px]">★</span>
+                      <span class="w-5 h-5 rounded-sm bg-positive text-on-forest-teal flex items-center justify-center text-[12px]">★</span>
+                      <span class="w-5 h-5 rounded-sm bg-positive text-on-forest-teal flex items-center justify-center text-[12px]">★</span>
+                      <span class="w-5 h-5 rounded-sm bg-positive text-on-forest-teal flex items-center justify-center text-[12px]">★</span>
+                    </div>
+                    <span class="font-headline text-headline-sm text-ink-main tabular-nums">4.8</span>
+                  </div>
+                  <p class="font-body text-body-sm text-ink-muted tabular-nums text-balance">3,210 reviews · 84% 5-star</p>
+                </div>
+                <a href="../company-profile/UrbanNestInteriors.html" class="px-gutter-lg py-gutter-sm rounded bg-surface text-ink-main border border-border-subtle hover:border-border-strong hover:bg-surface-alt font-label text-label-lg transition-colors">View company</a>
+              </div>
+            </article>
+
+            <!-- Row 3: ClearLedger Finance -->
+            <article class="company-card bg-surface border border-border-subtle rounded-md p-gutter-xl flex flex-col md:flex-row md:items-center justify-between gap-gutter-xl hover:border-forest-teal hover:shadow-sm transition-all" data-name="clearledger finance" data-domain="clearledger.io" data-category="Financial Services" data-rating="4.4" data-reviews="2890" data-location="United Kingdom" data-verified="true" data-claimed="true">
+              <div class="flex items-start gap-gutter-lg flex-1 min-w-0">
+                <div class="w-14 h-14 rounded-md bg-surface-alt border border-border-subtle flex items-center justify-center shrink-0">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><rect x="4" y="6" width="16" height="12" rx="2" stroke="#0F172A" stroke-width="2"></rect><path d="M4 10H20" stroke="#1D4ED8" stroke-width="2"></path></svg>
+                </div>
+                <div class="flex flex-col gap-gutter-xs min-w-0">
+                  <div class="flex flex-wrap items-center gap-gutter-sm">
+                    <h3 class="font-headline text-headline-sm text-ink-main">ClearLedger Finance</h3>
+                    <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-positive-container text-on-positive-container font-label text-label-md">
+                      <span class="material-symbols-outlined text-[14px]">verified</span>
+                      <span>Claimed</span>
+                    </span>
+                  </div>
+                  <p class="font-body text-body-sm text-ink-muted">clearledger.io · Financial Services · London, UK</p>
+                  <p class="font-body text-body-md text-ink-muted mt-gutter-xs">Multi-currency business accounts and transparent international transfers with real-time fee breakdowns.</p>
+                </div>
+              </div>
+              <div class="flex flex-row md:flex-col items-center md:items-end justify-between gap-gutter-md shrink-0 md:w-56 pt-gutter-md md:pt-0 border-t md:border-t-0 border-border-subtle">
+                <div class="flex flex-col md:items-end gap-gutter-xs">
+                  <div class="flex items-center gap-gutter-sm">
+                    <div class="flex items-center gap-0.5">
+                      <span class="w-5 h-5 rounded-sm bg-positive text-on-forest-teal flex items-center justify-center text-[12px]">★</span>
+                      <span class="w-5 h-5 rounded-sm bg-positive text-on-forest-teal flex items-center justify-center text-[12px]">★</span>
+                      <span class="w-5 h-5 rounded-sm bg-positive text-on-forest-teal flex items-center justify-center text-[12px]">★</span>
+                      <span class="w-5 h-5 rounded-sm bg-positive text-on-forest-teal flex items-center justify-center text-[12px]">★</span>
+                      <span class="w-5 h-5 rounded-sm bg-border-subtle text-ink-muted flex items-center justify-center text-[12px]">★</span>
+                    </div>
+                    <span class="font-headline text-headline-sm text-ink-main tabular-nums">4.4</span>
+                  </div>
+                  <p class="font-body text-body-sm text-ink-muted tabular-nums text-balance">2,890 reviews · 71% 5-star</p>
+                </div>
+                <a href="../company-profile/UrbanNestInteriors.html" class="px-gutter-lg py-gutter-sm rounded bg-surface text-ink-main border border-border-subtle hover:border-border-strong hover:bg-surface-alt font-label text-label-lg transition-colors">View company</a>
+              </div>
+            </article>
+
+            <!-- Row 4: Wayfarer Stays -->
+            <article class="company-card bg-surface border border-border-subtle rounded-md p-gutter-xl flex flex-col md:flex-row md:items-center justify-between gap-gutter-xl hover:border-forest-teal hover:shadow-sm transition-all" data-name="wayfarer stays" data-domain="wayfarerstays.com" data-category="Travel &amp; Hospitality" data-rating="4.1" data-reviews="5112" data-location="Germany" data-verified="false" data-claimed="false">
+              <div class="flex items-start gap-gutter-lg flex-1 min-w-0">
+                <div class="w-14 h-14 rounded-md bg-surface-alt border border-border-subtle flex items-center justify-center shrink-0">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M5 18C5 13 8 8 12 6C16 8 19 13 19 18H5Z" stroke="#0F172A" stroke-width="2" stroke-linejoin="round"></path></svg>
+                </div>
+                <div class="flex flex-col gap-gutter-xs min-w-0">
+                  <div class="flex flex-wrap items-center gap-gutter-sm">
+                    <h3 class="font-headline text-headline-sm text-ink-main">Wayfarer Stays</h3>
+                    <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-surface-alt text-ink-muted border border-border-subtle font-label text-label-md">Unclaimed</span>
+                  </div>
+                  <p class="font-body text-body-sm text-ink-muted">wayfarerstays.com · Travel &amp; Hospitality · Berlin, DE</p>
+                  <p class="font-body text-body-md text-ink-muted mt-gutter-xs">Boutique apartment rentals across 40 European cities with flexible 48-hour cancellation.</p>
+                </div>
+              </div>
+              <div class="flex flex-row md:flex-col items-center md:items-end justify-between gap-gutter-md shrink-0 md:w-56 pt-gutter-md md:pt-0 border-t md:border-t-0 border-border-subtle">
+                <div class="flex flex-col md:items-end gap-gutter-xs">
+                  <div class="flex items-center gap-gutter-sm">
+                    <div class="flex items-center gap-0.5">
+                      <span class="w-5 h-5 rounded-sm bg-positive text-on-forest-teal flex items-center justify-center text-[12px]">★</span>
+                      <span class="w-5 h-5 rounded-sm bg-positive text-on-forest-teal flex items-center justify-center text-[12px]">★</span>
+                      <span class="w-5 h-5 rounded-sm bg-positive text-on-forest-teal flex items-center justify-center text-[12px]">★</span>
+                      <span class="w-5 h-5 rounded-sm bg-positive text-on-forest-teal flex items-center justify-center text-[12px]">★</span>
+                      <span class="w-5 h-5 rounded-sm bg-border-subtle text-ink-muted flex items-center justify-center text-[12px]">★</span>
+                    </div>
+                    <span class="font-headline text-headline-sm text-ink-main tabular-nums">4.1</span>
+                  </div>
+                  <p class="font-body text-body-sm text-ink-muted tabular-nums text-balance">5,112 reviews · 62% 5-star</p>
+                </div>
+                <a href="../company-profile/UrbanNestInteriors.html" class="px-gutter-lg py-gutter-sm rounded bg-surface text-ink-main border border-border-subtle hover:border-border-strong hover:bg-surface-alt font-label text-label-lg transition-colors">View company</a>
+              </div>
+            </article>
+          </div>
+
+          <div id="empty-state" hidden class="bg-surface border border-border-subtle rounded-md p-gutter-2xl text-center flex flex-col items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[32px] text-ink-muted">search_off</span>
+            <h3 class="font-headline text-headline-sm text-ink-main">No matching companies found</h3>
+            <p class="font-body text-body-md text-ink-muted max-w-md">Try broadening your search terms or clearing active filters.</p>
+            <button id="empty-reset-btn" type="button" class="px-gutter-xl py-gutter-sm rounded bg-forest-teal text-on-forest-teal font-label text-label-lg cursor-pointer">Reset all filters</button>
+          </div>
+
+          <nav aria-label="Pagination" class="flex items-center justify-between pt-gutter-sm">
+            <button type="button" disabled class="px-gutter-lg py-gutter-sm rounded bg-surface border border-border-subtle font-label text-label-md text-ink-muted opacity-60 cursor-not-allowed">Previous</button>
+            <div class="flex items-center gap-gutter-xs">
+              <button type="button" aria-current="page" class="w-9 h-9 rounded bg-forest-teal text-on-forest-teal font-label text-label-md tabular-nums">1</button>
+              <button type="button" class="w-9 h-9 rounded bg-surface border border-border-subtle text-ink-main hover:bg-surface-alt font-label text-label-md tabular-nums">2</button>
+              <button type="button" class="w-9 h-9 rounded bg-surface border border-border-subtle text-ink-main hover:bg-surface-alt font-label text-label-md tabular-nums">3</button>
+            </div>
+            <button type="button" class="px-gutter-lg py-gutter-sm rounded bg-surface border border-border-subtle text-ink-main hover:bg-surface-alt font-label text-label-md cursor-pointer">Next</button>
+          </nav>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-surface border-t border-border-subtle py-section-sm">
+    <div class="max-w-[1280px] mx-auto px-gutter-lg md:px-gutter-2xl flex flex-col sm:flex-row items-center justify-between gap-gutter-md font-body text-body-sm text-ink-muted">
+      <p>© 2026 Verity Trust Technologies Ltd. All rights reserved.</p>
+      <div class="flex items-center gap-gutter-lg">
+        <a href="../homepage/VerityHomepage.html#how-it-works" class="hover:text-forest-teal">How it works</a>
+        <a href="#privacy" class="hover:text-forest-teal">Privacy policy</a>
+        <a href="#terms" class="hover:text-forest-teal">Terms</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const mobileBtn = document.getElementById('mobile-menu-btn');
+      const mobileMenu = document.getElementById('mobile-menu');
+      if (mobileBtn && mobileMenu) mobileBtn.addEventListener('click', () => mobileMenu.toggleAttribute('hidden'));
+
+      const filterToggle = document.getElementById('mobile-filter-toggle');
+      const sidebar = document.getElementById('filter-sidebar');
+      if (filterToggle && sidebar) {
+        filterToggle.addEventListener('click', () => {
+          sidebar.classList.toggle('hidden');
+          sidebar.classList.toggle('flex');
+        });
+      }
+
+      const searchInput = document.getElementById('discover-search');
+      const catSelect = document.getElementById('filter-category');
+      const revSelect = document.getElementById('filter-reviews');
+      const locSelect = document.getElementById('filter-location');
+      const verCheck = document.getElementById('filter-verified');
+      const claimCheck = document.getElementById('filter-claimed');
+      const ratingBtns = document.querySelectorAll('.rating-filter-btn');
+      const cards = document.querySelectorAll('.company-card');
+      const emptyState = document.getElementById('empty-state');
+      const desktopCount = document.getElementById('desktop-result-count');
+      const mobileCount = document.getElementById('mobile-result-count');
+      let minRating = 0;
+
+      function applyFilters() {
+        const q = (searchInput.value || '').trim().toLowerCase();
+        const cat = catSelect.value;
+        const minRev = parseInt(revSelect.value, 10) || 0;
+        const loc = locSelect.value;
+        const reqVer = verCheck.checked;
+        const reqClaim = claimCheck.checked;
+        let visible = 0;
+
+        cards.forEach((card) => {
+          const matchQ = !q || (card.dataset.name || '').includes(q) || (card.dataset.domain || '').includes(q);
+          const matchCat = cat === 'all' || card.dataset.category === cat;
+          const matchRating = parseFloat(card.dataset.rating || '0') >= minRating;
+          const matchRev = parseInt(card.dataset.reviews || '0', 10) >= minRev;
+          const matchLoc = loc === 'all' || card.dataset.location === loc;
+          const matchVer = !reqVer || card.dataset.verified === 'true';
+          const matchClaim = !reqClaim || card.dataset.claimed === 'true';
+
+          if (matchQ && matchCat && matchRating && matchRev && matchLoc && matchVer && matchClaim) {
+            card.removeAttribute('hidden');
+            visible++;
+          } else {
+            card.setAttribute('hidden', '');
+          }
+        });
+
+        if (visible === 0) emptyState.removeAttribute('hidden');
+        else emptyState.setAttribute('hidden', '');
+        desktopCount.innerHTML = 'Showing <span class="font-semibold">' + visible + '</span> of 18,420 companies';
+        mobileCount.textContent = visible + ' companies';
+      }
+
+      function resetAll() {
+        searchInput.value = '';
+        catSelect.value = 'all';
+        revSelect.value = '0';
+        locSelect.value = 'all';
+        verCheck.checked = false;
+        claimCheck.checked = false;
+        minRating = 0;
+        ratingBtns.forEach((b) => {
+          const active = b.dataset.rating === '0';
+          b.className = active
+            ? 'rating-filter-btn px-gutter-sm py-gutter-xs rounded border border-forest-teal bg-forest-teal-tint text-forest-teal font-label text-label-md cursor-pointer'
+            : 'rating-filter-btn px-gutter-sm py-gutter-xs rounded border border-border-subtle bg-surface text-ink-muted font-label text-label-md cursor-pointer';
+        });
+        applyFilters();
+      }
+
+      [searchInput, catSelect, revSelect, locSelect, verCheck, claimCheck].forEach((el) => {
+        el.addEventListener('input', applyFilters);
+        el.addEventListener('change', applyFilters);
+      });
+      ratingBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          minRating = parseFloat(btn.dataset.rating || '0');
+          ratingBtns.forEach((b) => {
+            const active = b === btn;
+            b.className = active
+              ? 'rating-filter-btn px-gutter-sm py-gutter-xs rounded border border-forest-teal bg-forest-teal-tint text-forest-teal font-label text-label-md cursor-pointer'
+              : 'rating-filter-btn px-gutter-sm py-gutter-xs rounded border border-border-subtle bg-surface text-ink-muted font-label text-label-md cursor-pointer';
+          });
+          applyFilters();
+        });
+      });
+      document.getElementById('reset-filters-btn').addEventListener('click', resetAll);
+      document.getElementById('empty-reset-btn').addEventListener('click', resetAll);
+    })();
+  </script>
+
+
+</body></html>

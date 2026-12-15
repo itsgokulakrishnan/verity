@@ -1,0 +1,407 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Write a Review — VERITY</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'forest-teal': '#1D4ED8',
+        'forest-teal-dark': '#1E3A8A',
+        'on-forest-teal': '#FFFFFF',
+        'forest-teal-tint': '#F0F6FF',
+        'forest-teal-soft': '#DBEAFE',
+        'ink-main': '#0F172A',
+        'ink-secondary': '#64748B',
+        'ink-muted': '#475569',
+        'surface': '#FFFFFF',
+        'on-surface': '#0F172A',
+        'surface-alt': '#F8FAFC',
+        'on-surface-alt': '#0F172A',
+        'surface-elevated': '#FFFFFF',
+        'border-subtle': '#E2E8F0',
+        'border-strong': '#CBD5E1',
+        'positive': '#2563EB',
+        'positive-container': '#EFF6FF',
+        'on-positive-container': '#1E40AF',
+        'warning': '#B45309',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#DC2626',
+        'error-solid': '#B91C1C',
+        'on-error-solid': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'gutter-2xl': '32px',
+        'section-sm': '40px',
+        'section-lg': '64px',
+        'section-xl': '80px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface-alt text-ink-main font-body min-h-[1024px] flex flex-col antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Global Navigation -->
+  <header class="sticky top-0 z-40 bg-surface border-b border-border-subtle">
+    <div class="max-w-[1280px] mx-auto px-gutter-lg md:px-gutter-2xl h-16 flex items-center justify-between gap-gutter-lg">
+      <a href="../homepage/VerityHomepage.html" class="inline-flex items-center gap-gutter-sm shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-teal rounded">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <rect width="28" height="28" rx="7" fill="#1D4ED8"></rect>
+          <path d="M8.5 14.3L12.1 17.9L19.5 10.1" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+        <span data-design-text-token="headline-sm" class="font-headline text-headline-sm tracking-tight text-ink-main font-bold">VERITY</span>
+      </a>
+
+      <nav aria-label="Main navigation" class="hidden lg:flex items-center gap-gutter-2xl">
+        <a href="../explore-companies/ExploreCompanies.html" class="font-label text-label-lg text-ink-muted hover:text-forest-teal transition-colors duration-state-change">Explore companies</a>
+        <a href="../homepage/VerityHomepage.html#categories" class="font-label text-label-lg text-ink-muted hover:text-forest-teal transition-colors duration-state-change">Categories</a>
+        <a href="../homepage/VerityHomepage.html#how-it-works" class="font-label text-label-lg text-ink-muted hover:text-forest-teal transition-colors duration-state-change">How it works</a>
+      </nav>
+
+      <div class="flex items-center gap-gutter-md">
+        <a href="../homepage/VerityHomepage.html#for-businesses" class="hidden xl:inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-forest-teal-tint text-forest-teal hover:bg-forest-teal-soft font-label text-label-md transition-colors duration-state-change">
+          <span>For businesses</span>
+        </a>
+        <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-surface-alt border border-border-subtle font-label text-label-md text-ink-muted">
+          <span class="w-2 h-2 rounded-full bg-positive"></span>
+          <span>Draft saved</span>
+        </span>
+        <a href="#login" class="hidden md:inline-flex font-label text-label-lg text-ink-main hover:text-forest-teal px-gutter-sm py-gutter-xs transition-colors duration-state-change">Log in</a>
+        <a href="#signup" class="hidden md:inline-flex items-center justify-center px-gutter-lg py-gutter-sm rounded bg-surface text-ink-main border border-border-subtle hover:bg-surface-alt hover:border-border-strong font-label text-label-lg transition-colors duration-state-change">Sign up</a>
+        <button id="mobile-menu-btn" type="button" aria-label="Open menu" aria-expanded="false" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded border border-border-subtle text-ink-main hover:bg-surface-alt">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">menu</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobile-menu" hidden class="lg:hidden border-t border-border-subtle bg-surface px-gutter-lg py-gutter-lg">
+      <nav class="flex flex-col gap-gutter-md">
+        <a href="../explore-companies/ExploreCompanies.html" class="font-label text-label-lg text-ink-main py-gutter-xs">Explore companies</a>
+        <a href="../homepage/VerityHomepage.html#categories" class="font-label text-label-lg text-ink-main py-gutter-xs">Categories</a>
+        <a href="../homepage/VerityHomepage.html#how-it-works" class="font-label text-label-lg text-ink-main py-gutter-xs">How it works</a>
+        <a href="../homepage/VerityHomepage.html#for-businesses" class="font-label text-label-lg text-forest-teal py-gutter-xs">For businesses</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex-1 py-gutter-2xl md:py-section-sm">
+    <div class="max-w-2xl mx-auto px-gutter-lg md:px-gutter-2xl flex flex-col gap-gutter-xl">
+
+      <!-- Page Header -->
+      <div class="flex flex-col gap-gutter-xs">
+        <h1 class="font-headline text-headline-lg-mobile md:text-headline-lg text-ink-main">Share your experience</h1>
+        <p class="font-body text-body-md text-ink-muted">Write an honest review to help other consumers make informed decisions.</p>
+      </div>
+
+      <!-- Single-Page Review Form Card -->
+      <div class="bg-surface border border-border-subtle rounded-md p-gutter-xl md:p-gutter-2xl">
+        <form id="review-form" class="flex flex-col gap-gutter-xl" novalidate>
+
+          <!-- 1. Company -->
+          <div class="flex flex-col gap-gutter-sm">
+            <label for="company-query" class="font-label text-label-md text-ink-main">Company</label>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined text-[20px] text-ink-muted absolute left-gutter-md pointer-events-none" aria-hidden="true">search</span>
+              <input id="company-query" type="search" value="UrbanNest Interiors" placeholder="Search by company name or website..." class="w-full pl-10 pr-gutter-md py-gutter-sm rounded border border-border-subtle bg-surface text-body-md text-ink-main focus:border-forest-teal focus:ring-forest-teal">
+            </div>
+            <div class="px-gutter-md py-gutter-sm rounded border border-forest-teal bg-forest-teal-tint flex items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-md">
+                <div class="w-9 h-9 rounded bg-surface border border-border-subtle flex items-center justify-center shrink-0">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M4 11L12 4L20 11V20H15V14H9V20H4V11Z" stroke="#1D4ED8" stroke-width="2" stroke-linejoin="round"></path>
+                  </svg>
+                </div>
+                <div>
+                  <p id="selected-company-name" class="font-title text-title-md text-ink-main">UrbanNest Interiors</p>
+                  <p class="font-body text-body-sm text-ink-muted">urbannest.co · Home &amp; Living</p>
+                </div>
+              </div>
+              <span class="material-symbols-outlined text-[20px] text-forest-teal" aria-hidden="true">check_circle</span>
+            </div>
+          </div>
+
+          <!-- 2. Star Rating -->
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-md">
+              <span class="font-label text-label-md text-ink-main">Your rating</span>
+              <span id="star-feedback" class="font-label text-label-md text-ink-muted">Select 1 to 5 stars</span>
+            </div>
+            <div class="flex items-center gap-gutter-sm" role="radiogroup" aria-label="Star rating">
+              <button type="button" data-star="1" class="star-btn w-11 h-11 rounded border border-border-subtle bg-surface-alt hover:border-forest-teal flex items-center justify-center text-ink-muted cursor-pointer transition-colors text-[20px]" aria-label="1 star">★</button>
+              <button type="button" data-star="2" class="star-btn w-11 h-11 rounded border border-border-subtle bg-surface-alt hover:border-forest-teal flex items-center justify-center text-ink-muted cursor-pointer transition-colors text-[20px]" aria-label="2 stars">★</button>
+              <button type="button" data-star="3" class="star-btn w-11 h-11 rounded border border-border-subtle bg-surface-alt hover:border-forest-teal flex items-center justify-center text-ink-muted cursor-pointer transition-colors text-[20px]" aria-label="3 stars">★</button>
+              <button type="button" data-star="4" class="star-btn w-11 h-11 rounded border border-border-subtle bg-surface-alt hover:border-forest-teal flex items-center justify-center text-ink-muted cursor-pointer transition-colors text-[20px]" aria-label="4 stars">★</button>
+              <button type="button" data-star="5" class="star-btn w-11 h-11 rounded border border-border-subtle bg-surface-alt hover:border-forest-teal flex items-center justify-center text-ink-muted cursor-pointer transition-colors text-[20px]" aria-label="5 stars">★</button>
+            </div>
+          </div>
+
+          <!-- 3. Experience Type & Date -->
+          <div class="flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-ink-main">Experience type</span>
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <button type="button" data-exp="Purchase" class="exp-btn px-gutter-md py-gutter-xs rounded-full border border-forest-teal bg-forest-teal-tint text-forest-teal font-label text-label-md cursor-pointer transition-colors">Purchase</button>
+                <button type="button" data-exp="Service" class="exp-btn px-gutter-md py-gutter-xs rounded-full border border-border-subtle bg-surface text-ink-muted hover:border-border-strong font-label text-label-md cursor-pointer transition-colors">Service</button>
+                <button type="button" data-exp="Booking" class="exp-btn px-gutter-md py-gutter-xs rounded-full border border-border-subtle bg-surface text-ink-muted hover:border-border-strong font-label text-label-md cursor-pointer transition-colors">Booking</button>
+                <button type="button" data-exp="Subscription" class="exp-btn px-gutter-md py-gutter-xs rounded-full border border-border-subtle bg-surface text-ink-muted hover:border-border-strong font-label text-label-md cursor-pointer transition-colors">Subscription</button>
+                <button type="button" data-exp="Other" class="exp-btn px-gutter-md py-gutter-xs rounded-full border border-border-subtle bg-surface text-ink-muted hover:border-border-strong font-label text-label-md cursor-pointer transition-colors">Other</button>
+              </div>
+            </div>
+
+            <label class="flex flex-col gap-gutter-xs sm:max-w-[220px]">
+              <span class="font-label text-label-md text-ink-main">Date of experience</span>
+              <input id="rev-date" type="date" value="2026-12-10" class="w-full px-gutter-md py-gutter-sm rounded border border-border-subtle bg-surface text-body-md text-ink-main focus:border-forest-teal focus:ring-forest-teal">
+            </label>
+          </div>
+
+          <!-- 4. Headline & Details -->
+          <div class="flex flex-col gap-gutter-md">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-ink-main">Review headline</span>
+              <input id="rev-headline" type="text" placeholder="Summarize your experience in one line" class="w-full px-gutter-md py-gutter-sm rounded border border-border-subtle bg-surface text-body-md text-ink-main focus:border-forest-teal focus:ring-forest-teal">
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-ink-main">Your review</span>
+              <textarea id="rev-body" rows="4" placeholder="What went well? What could have been better?" class="w-full px-gutter-md py-gutter-sm rounded border border-border-subtle bg-surface text-body-md text-ink-main focus:border-forest-teal focus:ring-forest-teal"></textarea>
+            </label>
+          </div>
+
+          <!-- 5. Optional Reference -->
+          <label class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between gap-gutter-md">
+              <span class="font-label text-label-md text-ink-main">Order or booking reference <span class="text-ink-muted font-normal">(optional)</span></span>
+              <span class="font-body text-body-sm text-ink-muted">Adds a verified badge</span>
+            </div>
+            <input id="order-ref" type="text" placeholder="e.g. UN-482910" class="w-full px-gutter-md py-gutter-sm rounded border border-border-subtle bg-surface font-body text-body-sm text-ink-main focus:border-forest-teal focus:ring-forest-teal">
+          </label>
+
+          <!-- Validation Error Banner -->
+          <p id="form-error" hidden role="alert" class="font-body text-body-sm text-error bg-error-container px-gutter-md py-gutter-sm rounded"></p>
+
+          <!-- Submit Row -->
+          <div class="pt-gutter-md border-t border-border-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+            <p class="font-body text-body-sm text-ink-muted">Companies cannot edit or remove published reviews.</p>
+            <button id="publish-btn" type="submit" class="px-gutter-xl py-gutter-md rounded bg-forest-teal text-on-forest-teal hover:bg-forest-teal-dark font-label text-label-lg transition-colors cursor-pointer shrink-0">Publish review</button>
+          </div>
+
+        </form>
+
+        <!-- Published Confirmation -->
+        <div id="published-view" hidden class="text-center py-gutter-xl flex flex-col items-center gap-gutter-md">
+          <div class="w-14 h-14 rounded-full bg-positive-container text-on-positive-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-[28px]" aria-hidden="true">check_circle</span>
+          </div>
+          <h2 class="font-headline text-headline-md text-ink-main">Your review is published</h2>
+          <p class="font-body text-body-md text-ink-muted max-w-md">Thank you for sharing an independent review on Verity. It is now live on UrbanNest Interiors&#39; profile.</p>
+          <div class="mt-gutter-sm flex flex-wrap items-center justify-center gap-gutter-md">
+            <a href="../company-profile/UrbanNestInteriors.html" class="px-gutter-xl py-gutter-md rounded bg-forest-teal text-on-forest-teal hover:bg-forest-teal-dark font-label text-label-lg">View on company profile</a>
+            <button id="reset-btn" type="button" class="px-gutter-lg py-gutter-md rounded bg-surface border border-border-subtle hover:bg-surface-alt font-label text-label-lg text-ink-main cursor-pointer">Write another review</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Global Footer -->
+  <footer class="bg-surface-alt border-t border-border-subtle py-section-sm">
+    <div class="max-w-[1280px] mx-auto px-gutter-lg md:px-gutter-2xl">
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-gutter-xl pb-gutter-xl border-b border-border-subtle">
+        <div class="col-span-2 flex flex-col gap-gutter-sm">
+          <div class="inline-flex items-center gap-gutter-sm">
+            <svg width="24" height="24" viewBox="0 0 28 28" fill="none"><rect width="28" height="28" rx="6" fill="#1D4ED8"></rect><path d="M8.5 14.3L12.1 17.9L19.5 10.1" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            <span class="font-headline text-headline-sm font-bold text-ink-main">VERITY</span>
+          </div>
+          <p class="font-body text-body-sm text-ink-muted max-w-xs">Independent global business review and consumer trust platform.</p>
+        </div>
+        <div class="flex flex-col gap-gutter-xs font-body text-body-sm text-ink-muted">
+          <span class="font-label text-label-md text-ink-main mb-gutter-xs">Platform</span>
+          <a href="../explore-companies/ExploreCompanies.html" class="hover:text-forest-teal">Explore companies</a>
+          <a href="../homepage/VerityHomepage.html#categories" class="hover:text-forest-teal">Categories</a>
+          <a href="../write-a-review/WriteAReview.html" class="hover:text-forest-teal">Write a review</a>
+          <a href="../homepage/VerityHomepage.html#how-it-works" class="hover:text-forest-teal">How it works</a>
+        </div>
+        <div class="flex flex-col gap-gutter-xs font-body text-body-sm text-ink-muted">
+          <span class="font-label text-label-md text-ink-main mb-gutter-xs">Company</span>
+          <a href="#about" class="hover:text-forest-teal">About Verity</a>
+          <a href="#help" class="hover:text-forest-teal">Help centre</a>
+          <a href="../homepage/VerityHomepage.html#for-businesses" class="hover:text-forest-teal">Business solutions</a>
+          <a href="#trust" class="hover:text-forest-teal">Trust and safety</a>
+        </div>
+        <div class="flex flex-col gap-gutter-xs font-body text-body-sm text-ink-muted">
+          <span class="font-label text-label-md text-ink-main mb-gutter-xs">Legal</span>
+          <a href="#guidelines" class="hover:text-forest-teal">Community guidelines</a>
+          <a href="#privacy" class="hover:text-forest-teal">Privacy policy</a>
+          <a href="#terms" class="hover:text-forest-teal">Terms and conditions</a>
+        </div>
+      </div>
+      <div class="pt-gutter-lg flex flex-col sm:flex-row items-center justify-between gap-gutter-md font-body text-body-sm text-ink-muted">
+        <p>© 2026 Verity Trust Technologies Ltd. All rights reserved.</p>
+        <div class="flex items-center gap-gutter-md">
+          <a href="#x" class="hover:text-forest-teal">X</a>
+          <a href="#linkedin" class="hover:text-forest-teal">LinkedIn</a>
+          <a href="#instagram" class="hover:text-forest-teal">Instagram</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const mobileBtn = document.getElementById('mobile-menu-btn');
+      const mobileMenu = document.getElementById('mobile-menu');
+      if (mobileBtn && mobileMenu) {
+        mobileBtn.addEventListener('click', () => mobileMenu.toggleAttribute('hidden'));
+      }
+
+      let selectedRating = 0;
+      const form = document.getElementById('review-form');
+      const publishedView = document.getElementById('published-view');
+      const errEl = document.getElementById('form-error');
+      const companyQuery = document.getElementById('company-query');
+      const selectedCompanyName = document.getElementById('selected-company-name');
+      const starBtns = document.querySelectorAll('.star-btn');
+      const starFeedback = document.getElementById('star-feedback');
+      const expBtns = document.querySelectorAll('.exp-btn');
+      const resetBtn = document.getElementById('reset-btn');
+
+      const labels = ['', '1 star — Poor', '2 stars — Below average', '3 stars — Average', '4 stars — Good', '5 stars — Excellent'];
+
+      if (companyQuery && selectedCompanyName) {
+        companyQuery.addEventListener('input', () => {
+          const val = companyQuery.value.trim();
+          selectedCompanyName.textContent = val || 'UrbanNest Interiors';
+        });
+      }
+
+      function renderStars(rating) {
+        const activeBg = rating >= 4 ? 'bg-positive' : (rating === 3 ? 'bg-warning' : 'bg-error');
+        starBtns.forEach((b) => {
+          const val = parseInt(b.dataset.star, 10);
+          if (val <= rating) {
+            b.className = 'star-btn w-11 h-11 rounded ' + activeBg + ' text-on-forest-teal flex items-center justify-center cursor-pointer transition-colors text-[20px]';
+          } else {
+            b.className = 'star-btn w-11 h-11 rounded border border-border-subtle bg-surface-alt hover:border-forest-teal flex items-center justify-center text-ink-muted cursor-pointer transition-colors text-[20px]';
+          }
+        });
+        starFeedback.textContent = rating ? labels[rating] : 'Select 1 to 5 stars';
+      }
+
+      starBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedRating = parseInt(btn.dataset.star, 10);
+          renderStars(selectedRating);
+          errEl.setAttribute('hidden', '');
+        });
+      });
+
+      expBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          expBtns.forEach((b) => {
+            const active = b === btn;
+            b.className = active
+              ? 'exp-btn px-gutter-md py-gutter-xs rounded-full border border-forest-teal bg-forest-teal-tint text-forest-teal font-label text-label-md cursor-pointer transition-colors'
+              : 'exp-btn px-gutter-md py-gutter-xs rounded-full border border-border-subtle bg-surface text-ink-muted hover:border-border-strong font-label text-label-md cursor-pointer transition-colors';
+          });
+        });
+      });
+
+      if (form) {
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const headline = document.getElementById('rev-headline').value.trim();
+          if (selectedRating === 0) {
+            errEl.textContent = 'Please select a star rating from 1 to 5.';
+            errEl.removeAttribute('hidden');
+            return;
+          }
+          if (!headline) {
+            errEl.textContent = 'Please enter a short headline for your review.';
+            errEl.removeAttribute('hidden');
+            return;
+          }
+          errEl.setAttribute('hidden', '');
+          form.setAttribute('hidden', '');
+          publishedView.removeAttribute('hidden');
+        });
+      }
+
+      if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+          form.reset();
+          selectedRating = 0;
+          renderStars(0);
+          publishedView.setAttribute('hidden', '');
+          form.removeAttribute('hidden');
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>
