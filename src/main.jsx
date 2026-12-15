@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { BrowserRouter, Link, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import './styles.css';
 import { getCompanies, publishReview } from './api.js';
 
@@ -27,31 +27,103 @@ function Logo() {
 }
 
 function Header() {
-  const [open, setOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState(null);
+  const [searchScope, setSearchScope] = useState('Companies');
+  const [searchQuery, setSearchQuery] = useState('');
   const location = useLocation();
-  useEffect(() => setOpen(false), [location.pathname]);
-  return <header className="header">
-    <div className="header-inner">
-      <Logo />
-      <nav className="desktop-nav" aria-label="Main navigation">
-        <NavLink to="/explore">Explore companies</NavLink>
-        <NavLink to="/category/home-living">Categories</NavLink>
-        <NavLink to="/how-it-works">How it works</NavLink>
-      </nav>
-      <div className="header-actions">
-        <Link className="business-link" to="/about#business">For businesses</Link>
-        <Link className="btn primary write-link" to="/write-a-review">Write a review</Link>
-        <Link className="login-link" to="/login">Log in</Link>
-        <Link className="btn signup-link" to="/signup">Sign up</Link>
-        <button className="icon-btn menu-btn" onClick={() => setOpen(v => !v)} aria-label="Open menu" aria-expanded={open}><span className="material-symbols-outlined">menu</span></button>
+  const navigate = useNavigate();
+  useEffect(() => { setMobileOpen(false); setOpenDropdown(null); }, [location.pathname]);
+  useEffect(() => {
+    if (!openDropdown) return undefined;
+    function closeDropdown(event) {
+      if (!event.target.closest('.stitch-dropdown')) setOpenDropdown(null);
+    }
+    document.addEventListener('click', closeDropdown);
+    return () => document.removeEventListener('click', closeDropdown);
+  }, [openDropdown]);
+  function submitSearch(event) {
+    event.preventDefault();
+    navigate(`/explore${searchQuery ? `?q=${encodeURIComponent(searchQuery)}` : ''}`);
+    setOpenDropdown(null);
+    setMobileOpen(false);
+  }
+  function toggleDropdown(name) {
+    setOpenDropdown(current => current === name ? null : name);
+  }
+  const categoryLinks = [
+    ['Home & Living', 'home-living'],
+    ['Electronics', 'electronics-technology'],
+    ['Finance', 'financial-services'],
+    ['Shopping', 'shopping-fashion'],
+    ['Travel', 'travel-hospitality'],
+    ['Food & Dining', 'food-restaurants']
+  ];
+  return <header className="header stitch-header">
+    <div className="stitch-header-inner">
+      <div className="stitch-header-left">
+        <Logo />
+        <span className="stitch-header-divider" aria-hidden="true"/>
+        <nav className="stitch-desktop-nav" aria-label="Main navigation">
+          <div className="stitch-dropdown">
+            <button type="button" className="stitch-nav-trigger" onClick={() => toggleDropdown('explore')} aria-expanded={openDropdown === 'explore'}>
+              Explore <span className="material-symbols-outlined">expand_more</span>
+            </button>
+            {openDropdown === 'explore' && <div className="stitch-dropdown-menu">
+              <Link to="/explore"><span className="material-symbols-outlined">travel_explore</span>Browse all companies</Link>
+              <Link to="/how-it-works"><span className="material-symbols-outlined">verified_user</span>How Verity verifies</Link>
+              <Link to="/write-a-review"><span className="material-symbols-outlined">rate_review</span>Write a review</Link>
+            </div>}
+          </div>
+          <div className="stitch-dropdown">
+            <button type="button" className="stitch-nav-trigger" onClick={() => toggleDropdown('categories')} aria-expanded={openDropdown === 'categories'}>
+              Categories <span className="material-symbols-outlined">expand_more</span>
+            </button>
+            {openDropdown === 'categories' && <div className="stitch-dropdown-menu category-dropdown-menu">
+              {categoryLinks.map(([label, slug]) => <Link key={slug} to={`/category/${slug}`}>{label}</Link>)}
+            </div>}
+          </div>
+          <Link to="/how-it-works">How it works</Link>
+          <Link to="/about#business">For businesses</Link>
+        </nav>
+      </div>
+      <div className="stitch-header-actions">
+        <form className="stitch-header-search" onSubmit={submitSearch}>
+          <span className="material-symbols-outlined" aria-hidden="true">search</span>
+          <input value={searchQuery} onChange={event => setSearchQuery(event.target.value)} aria-label={`Search ${searchScope.toLowerCase()}`} placeholder={`Search ${searchScope.toLowerCase()}...`}/>
+          <span className="stitch-search-divider" aria-hidden="true"/>
+          <div className="stitch-dropdown">
+            <button type="button" className="stitch-scope-trigger" onClick={() => toggleDropdown('scope')} aria-expanded={openDropdown === 'scope'}>
+              {searchScope}<span className="material-symbols-outlined">expand_more</span>
+            </button>
+            {openDropdown === 'scope' && <div className="stitch-dropdown-menu stitch-scope-menu">
+              {['Companies', 'Reviews', 'Categories'].map(scope => <button type="button" key={scope} onClick={() => { setSearchScope(scope); setOpenDropdown(null); }}>{scope}</button>)}
+            </div>}
+          </div>
+        </form>
+        <Link className="stitch-login-link" to="/login">Log in</Link>
+        <Link className="stitch-review-link" to="/write-a-review"><span className="material-symbols-outlined">edit_square</span>Write a review</Link>
+        <button type="button" className="stitch-menu-button" onClick={() => setMobileOpen(value => !value)} aria-label={mobileOpen ? 'Close menu' : 'Open menu'} aria-expanded={mobileOpen}>
+          <span className="material-symbols-outlined">{mobileOpen ? 'close' : 'menu'}</span>
+        </button>
       </div>
     </div>
-    {open && <div className="mobile-menu">
-      <Link to="/explore">Explore companies</Link>
-      <Link to="/category/home-living">Categories</Link>
-      <Link to="/how-it-works">How it works</Link>
-      <Link to="/about#business">For businesses</Link>
-      <div className="mobile-auth"><Link className="btn" to="/login">Log in</Link><Link className="btn" to="/signup">Sign up</Link></div>
+    {mobileOpen && <div className="stitch-mobile-menu">
+      <form className="stitch-mobile-search" onSubmit={submitSearch}>
+        <span className="material-symbols-outlined" aria-hidden="true">search</span>
+        <input value={searchQuery} onChange={event => setSearchQuery(event.target.value)} aria-label={`Search ${searchScope.toLowerCase()}`} placeholder={`Search ${searchScope.toLowerCase()}...`}/>
+        <button type="submit" aria-label="Search"><span className="material-symbols-outlined">arrow_forward</span></button>
+      </form>
+      <nav aria-label="Mobile navigation">
+        <Link to="/explore">Explore companies</Link>
+        <Link to="/category/home-living">Categories</Link>
+        <Link to="/how-it-works">How it works</Link>
+        <Link to="/about#business">For businesses</Link>
+      </nav>
+      <div className="stitch-mobile-auth">
+        <Link className="stitch-mobile-login" to="/login">Log in</Link>
+        <Link className="stitch-mobile-signup" to="/signup">Sign up</Link>
+      </div>
     </div>}
   </header>;
 }
@@ -91,15 +163,35 @@ function CompanyMark({ company, large=false }) {
 
 function ScrollTop() {
   const { pathname } = useLocation();
-  useEffect(() => window.scrollTo(0,0), [pathname]);
+  useEffect(() => { window.scrollTo(0,0); }, [pathname]);
   return null;
 }
 
 function HomePage() {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [carouselSlide, setCarouselSlide] = useState(0);
+  const [hoverRating, setHoverRating] = useState(5);
+  const [verificationStep, setVerificationStep] = useState('order');
   const suggestions = query ? companies.filter(c => `${c.name} ${c.domain}`.toLowerCase().includes(query.toLowerCase())).slice(0,3) : [];
+  const visibleSuggestions = searchFocused ? (suggestions.length ? suggestions : companies.slice(0,3)) : [];
+  const sampleReviews = [
+    { rating:5, verified:true, title:'Solid oak credenza exceeded expectations', body:'Joinery tolerances were exact and the white-glove crew assembled everything cleanly.', reviewer:'Claire Lindqvist', initials:'CL', company:'UrbanNest Interiors', slug:'urbannest-interiors', date:'Dec 14' },
+    { rating:3, verified:false, title:'Good hardware, slow firmware support', body:'Studio monitors sound clear, though support took several days to send the macOS patch.', reviewer:'Marcus Vance', initials:'MV', company:'Northwind Audio', slug:'northwind-audio', date:'Dec 14' },
+    { rating:4, verified:true, title:'Clean payroll reconciliation in minutes', body:'Tax exports matched our ledger on the first run and support answered within an hour.', reviewer:'Priya Nair', initials:'PN', company:'ClearLedger Finance', slug:'clearledger-finance', date:'Dec 14' },
+    { rating:5, verified:true, title:'Linen drapes arrived beautifully finished', body:'The color matched the swatch kit and the custom hem lengths were spot on.', reviewer:'Daniel Cho', initials:'DC', company:'Velour & Loom', slug:'velour-and-loom', date:'Dec 13' },
+    { rating:5, verified:true, title:'eSIM activated before landing', body:'Zero roaming surprises across three countries and speeds stayed consistent on trains.', reviewer:'Amara Lewis', initials:'AL', company:'Northwind Audio', slug:'northwind-audio', date:'Dec 13' },
+    { rating:4, verified:false, title:'A calm stay in a great location', body:'The apartment was quiet and well kept, though the elevator was under maintenance.', reviewer:'Marcus Vance', initials:'MV', company:'Wayfarer Stays', slug:'wayfarer-stays', date:'Dec 12' },
+    { rating:5, verified:true, title:'Roasted to order and still aromatic', body:'The beans arrived fresh, with a roast date just two days before delivery.', reviewer:'Priya Nair', initials:'PN', company:'Hearthstone Roasters', slug:'hearthstone-roasters', date:'Dec 12' },
+    { rating:4, verified:true, title:'Helpful advice without sales pressure', body:'The consultation gave us practical options and a clear, useful plan.', reviewer:'Claire Lindqvist', initials:'CL', company:'UrbanNest Interiors', slug:'urbannest-interiors', date:'Dec 11' }
+  ];
+  const reviewSlides = Array.from({ length: 4 }, (_, index) => sampleReviews.slice(index * 2, index * 2 + 2));
+  const categoryCounts = ['24,810','18,430','15,920','19,640','11,280','8,750','14,310','10,190','21,540','36,420'];
   function submit(e) { e.preventDefault(); navigate(`/explore${query ? `?q=${encodeURIComponent(query)}` : ''}`); }
+  function showSlide(next) { setCarouselSlide((next + reviewSlides.length) % reviewSlides.length); }
+  const categorySlug = name => name.toLowerCase().replaceAll(' & ','-').replaceAll(' ','-');
+  const ratingLabels = ['','Poor','Fair','Good','Great','Excellent'];
   return <>
     <section className="hero">
       <div className="container hero-inner">
@@ -108,16 +200,23 @@ function HomePage() {
         <p>Discover companies, read real customer outcomes, and compare verified ratings before you buy.</p>
         <div className="hero-search-wrap">
           <form className="hero-search" onSubmit={submit}>
-            <div className="search-field"><span className="material-symbols-outlined">search</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search for a company or website..." aria-label="Search for a company or website"/></div>
+            <div className="search-field"><span className="material-symbols-outlined">search</span><input value={query} onFocus={()=>setSearchFocused(true)} onBlur={()=>window.setTimeout(()=>setSearchFocused(false),120)} onChange={e=>setQuery(e.target.value)} placeholder="Search for a company or website..." aria-label="Search for a company or website"/></div>
             <button className="btn primary" type="submit">Search</button>
           </form>
-          {suggestions.length > 0 && <div className="autocomplete">
+          {visibleSuggestions.length > 0 && <div className="autocomplete">
             <div className="suggestion-head"><span>Suggested companies</span><span>Verity Score</span></div>
-            {suggestions.map(c => <Link key={c.slug} to={`/company/${c.slug}`} className="suggestion">
+            {visibleSuggestions.map(c => <Link key={c.slug} to={`/company/${c.slug}`} className="suggestion">
               <div className="suggestion-company"><CompanyMark company={c}/><div><b>{c.name}</b><small>{c.domain} · {c.category}</small></div></div>
               <strong className="rating-chip">{c.rating.toFixed(1)} ★</strong>
             </Link>)}
           </div>}
+        </div>
+        <div className="hero-rating-picker" onMouseLeave={()=>setHoverRating(5)}>
+          <span>Rate an experience</span>
+          <div className="hero-rating-stars" role="group" aria-label="Choose a rating to write a review">
+            {[1,2,3,4,5].map(value=><Link key={value} to={`/write-a-review?rating=${value}`} aria-label={`Rate ${value} star${value===1?'':'s'}`} className={value<=hoverRating?'selected':''} onMouseEnter={()=>setHoverRating(value)}>★</Link>)}
+          </div>
+          <strong>{hoverRating.toFixed(1)} · {ratingLabels[hoverRating]}</strong>
         </div>
         <div className="trust-strip"><span><span className="material-symbols-outlined">verified_user</span>180,000+ businesses</span><span><span className="material-symbols-outlined">gavel</span>Zero paid review removals</span><Link to="/write-a-review">Write a review <span className="material-symbols-outlined">arrow_forward</span></Link></div>
       </div>
@@ -126,18 +225,49 @@ function HomePage() {
       <div className="section-heading"><div><h2>Popular companies</h2><p>Frequently researched businesses with strong verification records.</p></div><Link className="text-link" to="/explore">Explore all companies <span className="material-symbols-outlined">arrow_forward</span></Link></div>
       <div className="company-grid">{companies.slice(0,6).map(c => <CompanyCard key={c.slug} company={c}/>)}</div>
     </div></section>
-    <section className="section alt" id="categories"><div className="container">
-      <div className="section-heading"><div><h2>Explore by category</h2><p>Browse independent company profiles across 10 core industries.</p></div></div>
-      <div className="category-grid">{categories.map(([name,icon]) => <Link key={name} to={`/category/${name.toLowerCase().replaceAll(' & ','-').replaceAll(' ','-')}`} className="category-card"><span className="material-symbols-outlined">{icon}</span><h3>{name}</h3></Link>)}</div>
+    <section className="section category-band" id="categories"><div className="container">
+      <div className="category-band-heading"><div><h2>Explore by category</h2><p>Browse independent company profiles across 10 core industries.</p><small>Illustrative directory counts</small></div><Link to="/explore">Explore all <span className="material-symbols-outlined">arrow_forward</span></Link></div>
+      <div className="category-grid">{categories.map(([name,icon],index) => <Link key={name} to={`/category/${categorySlug(name)}`} className="category-card"><span className="category-icon material-symbols-outlined">{icon}</span><span className="category-copy"><h3>{name}</h3><small>{categoryCounts[index]} companies</small></span><span className="material-symbols-outlined category-arrow">arrow_forward</span></Link>)}</div>
     </div></section>
-    <section className="section"><div className="container activity-grid">
-      <div><div className="section-heading compact"><h2>Trending by activity</h2></div>{companies.slice(0,5).map((c,i)=><Link to={`/company/${c.slug}`} className="trend-row" key={c.slug}><span className="rank">0{i+1}</span><div><b>{c.name}</b><small>{c.category}</small></div><strong>{c.rating.toFixed(1)} ★</strong></Link>)}</div>
-      <div><div className="section-heading compact"><h2>Recently reviewed</h2></div>
-        <article className="recent-review"><div className="review-meta"><div className="avatar">CL</div><div><b>Claire Lindqvist</b><small>UrbanNest Interiors</small></div><span>★ 5</span></div><h3>Solid oak credenza exceeded expectations</h3><p>Delivery arrived on time, the assembly was careful, and the finish is beautifully accurate.</p></article>
-        <article className="recent-review"><div className="review-meta"><div className="avatar dark">DK</div><div><b>Daniel Kowalski</b><small>Northwind Audio</small></div><span className="warning-star">★ 3</span></div><h3>Good hardware, slow firmware support</h3><p>The monitors sound excellent, though firmware support took several days to respond.</p></article>
+    <section className="section"><div className="container activity-layout">
+      <div className="trending-panel"><div className="trending-heading"><div><h2>Trending by activity</h2><p>Review volume reflects active discussion—not quality score.</p></div><span className="live-chip"><i/>Activity</span></div>
+        <div className="trending-list">{companies.slice(0,3).map((c,i)=><Link to={`/company/${c.slug}`} className="trending-company" key={c.slug}><span className={`trending-logo trend-${c.mark}`}><CompanyMark company={c}/></span><span className="trending-copy"><b>{c.name}</b><small>{['More reviews this week','Active customer discussion','Recently gaining attention'][i]}</small></span><strong className={c.rating<4?'rating-chip caution':'rating-chip'}>{c.rating.toFixed(1)} ★</strong></Link>)}</div>
+      </div>
+      <div className="reviews-carousel">
+        <div className="carousel-heading"><div><h2>Recently reviewed</h2><p>Customer experiences shared with the community.</p><span className="demo-caption">Illustrative review examples</span></div><div className="carousel-controls"><span>{carouselSlide*2+1}–{carouselSlide*2+2} of 8</span><button type="button" onClick={()=>showSlide(carouselSlide-1)} aria-label="Previous reviews"><span className="material-symbols-outlined">chevron_left</span></button><button type="button" onClick={()=>showSlide(carouselSlide+1)} aria-label="Next reviews"><span className="material-symbols-outlined">chevron_right</span></button></div></div>
+        <div className="review-slide-grid">{reviewSlides[carouselSlide].map(review=><article className="carousel-review" key={review.title}>
+          <div className="carousel-review-top"><Stars rating={review.rating}/><span className={review.verified?'verified-chip':'unverified-chip'}>{review.verified?'Verified':'Unverified'}</span></div>
+          <div className="carousel-review-copy"><h3>{review.title}</h3><p>{review.body}</p></div>
+          <div className="carousel-review-author"><div className="avatar">{review.initials}</div><div><b>{review.reviewer}</b><small>on <Link to={`/company/${review.slug}`}>{review.company}</Link> · {review.date}</small></div><Link className="review-company-link" to={`/company/${review.slug}`} aria-label={`${review.company} profile`}><CompanyMark company={companies.find(c=>c.slug===review.slug)||companies[0]}/></Link></div>
+        </article>)}</div>
+        <div className="carousel-dots" aria-label="Review pages">{reviewSlides.map((_,index)=><button type="button" key={index} className={carouselSlide===index?'active':''} onClick={()=>showSlide(index)} aria-label={`Show reviews ${index*2+1} and ${index*2+2}`}/>)}</div>
       </div>
     </div></section>
-    <section className="section alt"><div className="container why-grid"><h2>Why independent customer experiences matter</h2><div><span className="material-symbols-outlined">search</span><h3>Find a company</h3><p>Search by name or domain.</p></div><div><span className="material-symbols-outlined">fact_check</span><h3>Read real outcomes</h3><p>Compare verified experiences.</p></div><div><span className="material-symbols-outlined">rate_review</span><h3>Share your own</h3><p>Help others make informed decisions.</p></div></div></section>
+    <section className="section alt how-section" id="how-it-works"><div className="container how-layout">
+      <div className="how-visual"><img src="https://lh3.googleusercontent.com/aida/ALJJyrAN2mp7R0YljGl1mm4IDzs9MCZBsK7cK7JOuA8XPxT-AsoPKLmnmhaF8R6ifcY4B-6tDbhN7o1oA_qVr1jBiRC_A1gD6P-Tj5PEwft16ojlSw8fKrEtcLLG-D2sOVWEs0cIaKuBW90w5AAaeLXDqhjTu81gLkTquXZysPrbxdJFnyIMUEsIs89qwMuWlkkQqb6FW7RpRhjGPVGyBVEgvP36a19U0gWSSKKpwDNZmkLktGpzSky-2ChP2lT6q_o" alt="Consumer comparing company reviews before making a decision" loading="lazy"/><div className="how-proof"><div><b>Independent</b><small>Consumer-first reviews</small></div><div><b>Transparent</b><small>Public business replies</small></div><div><b>Open</b><small>Positive and critical views</small></div></div></div>
+      <div className="how-content"><span className="section-eyebrow"><span className="material-symbols-outlined">auto_stories</span>How Verity works</span><h2>Why independent customer experiences matter</h2><p className="how-intro">Every brand looks polished on its own checkout page. Verity preserves the unfiltered record—how a business handles delays, honors warranties, and responds when expectations aren’t met.</p>
+        <div className="how-steps">{[['Find a company','Search by brand name, website domain, or industry category.'],['Read real outcomes','Filter by verified orders, star ratings, and public company replies.'],['Share your own','Publish your experience with optional order proof.']].map(([title,copy],index)=><div className="how-step" key={title}><span>{index+1}</span><div><h3>{title}</h3><p>{copy}</p></div></div>)}</div>
+        <Link className="text-link" to="/explore">Start exploring companies <span className="material-symbols-outlined">arrow_forward</span></Link>
+      </div>
+    </div></section>
+    <section className="section verification-section" id="trust-standards"><div className="container verification-layout">
+      <div className="verification-intro"><span className="section-eyebrow"><span className="material-symbols-outlined">verified_user</span>Review integrity</span><h2>How Verity verifies reviews</h2><p>Reviews can be assessed for order evidence, suspicious activity, and changes to their public history.</p>
+        <div className="verification-tabs">{[
+          ['order','01 · Receipt & order matching','Attach an order ID to support a verified badge without sharing payment details.','receipt_long'],
+          ['spam','02 · Automated safety checks','Reviews are screened for suspicious patterns before they are published.','shield'],
+          ['lock','03 · Public review history','Businesses can respond publicly; they cannot alter a customer’s published review.','lock']
+        ].map(([id,title,copy,icon])=><button type="button" key={id} className={`verification-tab ${verificationStep===id?'active':''}`} onClick={()=>setVerificationStep(id)}><span className="verification-tab-head"><b>{title}</b><span className="material-symbols-outlined">{icon}</span></span><span className="verification-tab-copy">{copy}</span></button>)}</div>
+      </div>
+      <div className="audit-card"><div className="audit-header"><div className="audit-company"><CompanyMark company={companies[0]}/><div><b>UrbanNest Interiors · Review audit</b><small>Illustrative verification preview</small></div></div><span className="verified-chip"><span className="material-symbols-outlined">verified</span>Example</span></div>
+        <div className="audit-review"><div><Stars rating={5}/><small>Example customer experience</small></div><p>“Joinery tolerances were exact and the white-glove crew assembled everything cleanly.”</p></div>
+        <div className="audit-checks">{[
+          ['order','receipt_long','Order reference can be checked','Evidence reviewed'],
+          ['spam','shield','Safety screening is applied','Screening'],
+          ['lock','lock','Published review remains public','Public record']
+        ].map(([id,icon,label,status])=><div key={id} className={`audit-check ${verificationStep===id?'active':''}`}><span className="material-symbols-outlined">{verificationStep===id?'check_circle':icon}</span><b>{label}</b><small>{status}</small></div>)}</div>
+        <div className="audit-note"><span className="material-symbols-outlined">info</span><p>This panel explains the review process; it does not represent a live audit or guarantee that a review is verified.</p></div>
+      </div>
+    </div></section>
     <section className="section cta-section"><div className="container cta-grid"><div className="cta blue"><h2>Share your customer experience</h2><p>One honest review can help thousands of consumers choose confidently.</p><Link className="btn white" to="/write-a-review">Write a review</Link></div><div className="cta pale"><h2>Build trust through transparency.</h2><p>Monitor customer feedback and respond to published reviews.</p><Link className="btn primary" to="/about#business">For businesses</Link></div></div></section>
   </>;
 }
@@ -214,7 +344,9 @@ function CompanyPage() {
 }
 
 function ReviewPage() {
-  const [rating,setRating]=useState(0);
+  const [reviewParams]=useSearchParams();
+  const initialRating=Number(reviewParams.get('rating'));
+  const [rating,setRating]=useState(initialRating>=1&&initialRating<=5?initialRating:0);
   const [exp,setExp]=useState('Purchase');
   const [company,setCompany]=useState('UrbanNest Interiors');
   const [headline,setHeadline]=useState('');
