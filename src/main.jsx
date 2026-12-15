@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import './styles.css';
+import { getCompanies, publishReview } from './api.js';
 
 const companies = [
   { name: 'UrbanNest Interiors', slug: 'urbannest-interiors', domain: 'urbannest.co', category: 'Home & Living', location: 'United States', city: 'Portland, OR', rating: 4.6, reviews: 1428, claimed: true, verified: true, mark: 'house', description: 'Modular solid-oak furniture and acoustic home studio pieces with white-glove delivery.' },
@@ -151,13 +152,20 @@ function CompanyCard({ company }) {
 function ExplorePage() {
   const [params, setParams] = useSearchParams();
   const [query,setQuery]=useState(params.get('q')||'');
+  const [databaseCompanies,setDatabaseCompanies]=useState([]);
   const [category,setCategory]=useState('all');
   const [rating,setRating]=useState(0);
   const [location,setLocation]=useState('all');
   const [claimed,setClaimed]=useState(false);
   const [sort,setSort]=useState('relevance');
   useEffect(()=>{ setQuery(params.get('q')||''); },[params]);
-  let results=companies.filter(c => (!query || `${c.name} ${c.domain}`.toLowerCase().includes(query.toLowerCase())) && (category==='all'||c.category===category) && c.rating>=rating && (location==='all'||c.location===location) && (!claimed||c.claimed));
+  useEffect(() => {
+    getCompanies()
+      .then(rows => setDatabaseCompanies(rows.map(c => ({ ...c, reviews: c.review_count }))))
+      .catch(() => setDatabaseCompanies([]));
+  }, []);
+  const source=databaseCompanies.length?databaseCompanies:companies;
+  let results=source.filter(c => (!query || `${c.name} ${c.domain}`.toLowerCase().includes(query.toLowerCase())) && (category==='all'||c.category===category) && c.rating>=rating && (location==='all'||c.location===location) && (!claimed||c.claimed));
   if(sort==='highest') results=[...results].sort((a,b)=>b.rating-a.rating);
   if(sort==='most') results=[...results].sort((a,b)=>b.reviews-a.reviews);
   function search(e){ e.preventDefault(); setParams(query?{q:query}:{}); }
@@ -213,7 +221,29 @@ function ReviewPage() {
   const [body,setBody]=useState('');
   const [error,setError]=useState('');
   const [published,setPublished]=useState(false);
-  function submit(e){e.preventDefault();if(!rating){setError('Please select a star rating from 1 to 5.');return;}if(!headline.trim()){setError('Please enter a short headline for your review.');return;}if(!body.trim()){setError('Please add details about your experience.');return;}setError('');setPublished(true);}
+  async function submit(e){
+    e.preventDefault();
+    if(!rating){setError('Please select a star rating from 1 to 5.');return;}
+    if(!headline.trim()){setError('Please enter a short headline for your review.');return;}
+    if(!body.trim()){setError('Please add details about your experience.');return;}
+    setError('');
+    const companySlugs = {
+      'UrbanNest Interiors': 'urbannest-interiors',
+      'Northwind Audio': 'northwind-audio',
+      'ClearLedger Finance': 'clearledger-finance',
+      'Wayfarer Stays': 'wayfarer-stays',
+      'Velour & Loom': 'velour-and-loom',
+      'Hearthstone Roasters': 'hearthstone-roasters'
+    };
+    const companySlug = companySlugs[company];
+    if(!companySlug){setError('Choose one of the listed companies before publishing.');return;}
+    try {
+      await publishReview({ companySlug, reviewerName: 'Verity customer', rating, title: headline.trim(), body: body.trim(), experienceType: exp });
+      setPublished(true);
+    } catch (error) {
+      setError(error.message);
+    }
+  }
   if(published)return <main className="auth-page"><div className="review-card-confirm"><div className="confirm-icon">✓</div><h1>Your review is published</h1><p>Thank you for sharing an independent review. It is now live on {company}&apos;s profile.</p><div><Link className="btn primary" to="/company/urbannest-interiors">View company profile</Link><button className="btn" onClick={()=>{setPublished(false);setRating(0);setHeadline('');setBody('');}}>Write another review</button></div></div></main>;
   return <main className="review-page"><div className="review-form-wrap"><h1>Share your experience</h1><p>Write an honest review to help other consumers make informed decisions.</p><form className="card review-form" onSubmit={submit} noValidate>
     <label>Company<div className="search-field"><span className="material-symbols-outlined">search</span><input value={company} onChange={e=>setCompany(e.target.value)} placeholder="Search by company name or website"/></div></label>
