@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import './styles.css';
@@ -158,7 +158,16 @@ function Stars({ rating, size='small' }) {
 
 function CompanyMark({ company, large=false }) {
   const icons = { house:'house', audio:'graphic_eq', finance:'account_balance', travel:'landscape', fashion:'diamond', coffee:'coffee' };
-  return <div className={`company-mark ${large ? 'large' : ''} mark-${company.mark}`}><span className="material-symbols-outlined">{icons[company.mark] || 'business'}</span></div>;
+  const logos = {
+    house: <><rect width="40" height="40" rx="8" fill="#0F172A"/><path d="M10 18.5L20 10L30 18.5V29.5H23.5V22H16.5V29.5H10V18.5Z" fill="#FFFFFF"/><rect x="17.5" y="23" width="5" height="6.5" rx="1" fill="#3B82F6"/></>,
+    audio: <><rect width="40" height="40" rx="8" fill="#0F172A"/><circle cx="20" cy="20" r="10.5" stroke="#FFFFFF" strokeWidth="2.5"/><circle cx="20" cy="20" r="5" fill="#2563EB"/><circle cx="20" cy="20" r="2" fill="#FFFFFF"/></>,
+    finance: <><rect width="40" height="40" rx="8" fill="#1D4ED8"/><rect x="9" y="12" width="14" height="5" rx="2" fill="#FFFFFF"/><rect x="17" y="18.5" width="14" height="5" rx="2" fill="#93C5FD"/><rect x="9" y="25" width="18" height="3.5" rx="1.75" fill="#FFFFFF" fillOpacity=".85"/></>,
+    travel: <><rect width="40" height="40" rx="8" fill="#1E40AF"/><path d="M10 27C10 19.5 14.2 13 20 13C25.8 13 30 19.5 30 27H10Z" fill="#FFFFFF"/><circle cx="20" cy="21" r="3" fill="#1E40AF"/><rect x="10" y="29" width="20" height="2.5" rx="1.25" fill="#93C5FD"/></>
+  };
+  const logo = logos[company.mark];
+  return <div className={`company-mark ${large ? 'large' : ''} mark-${company.mark} ${logo ? 'has-stitch-logo' : ''}`}>
+    {logo ? <svg className="company-logo-art" viewBox="0 0 40 40" fill="none" aria-hidden="true">{logo}</svg> : <span className="material-symbols-outlined" aria-hidden="true">{icons[company.mark] || 'business'}</span>}
+  </div>;
 }
 
 function ScrollTop() {
@@ -285,24 +294,70 @@ function ExplorePage() {
   const [databaseCompanies,setDatabaseCompanies]=useState([]);
   const [category,setCategory]=useState('all');
   const [rating,setRating]=useState(0);
+  const [minReviews,setMinReviews]=useState(0);
   const [location,setLocation]=useState('all');
+  const [verifiedOnly,setVerifiedOnly]=useState(false);
   const [claimed,setClaimed]=useState(false);
   const [sort,setSort]=useState('relevance');
+  const [filtersOpen,setFiltersOpen]=useState(false);
   useEffect(()=>{ setQuery(params.get('q')||''); },[params]);
   useEffect(() => {
     getCompanies()
-      .then(rows => setDatabaseCompanies(rows.map(c => ({ ...c, reviews: c.review_count }))))
+      .then(rows => setDatabaseCompanies(rows.map(c => ({ ...c, rating: Number(c.rating), reviews: Number(c.review_count) }))))
       .catch(() => setDatabaseCompanies([]));
   }, []);
   const source=databaseCompanies.length?databaseCompanies:companies;
-  let results=source.filter(c => (!query || `${c.name} ${c.domain}`.toLowerCase().includes(query.toLowerCase())) && (category==='all'||c.category===category) && c.rating>=rating && (location==='all'||c.location===location) && (!claimed||c.claimed));
+  let results=source.filter(c => (!query || `${c.name} ${c.domain}`.toLowerCase().includes(query.toLowerCase())) && (category==='all'||c.category===category) && c.rating>=rating && c.reviews>=minReviews && (location==='all'||c.location===location) && (!verifiedOnly||c.verified) && (!claimed||c.claimed));
   if(sort==='highest') results=[...results].sort((a,b)=>b.rating-a.rating);
   if(sort==='most') results=[...results].sort((a,b)=>b.reviews-a.reviews);
   function search(e){ e.preventDefault(); setParams(query?{q:query}:{}); }
-  function reset(){setQuery('');setCategory('all');setRating(0);setLocation('all');setClaimed(false);setParams({});}
-  return <main className="page-main"><section className="page-search"><div className="container"><nav className="breadcrumb"><Link to="/">Home</Link><span>›</span><b>Explore companies</b></nav><h1>Discover companies.</h1><p>Compare verified ratings, review distributions, and business response rates.</p><form className="discover-search" onSubmit={search}><div className="search-field"><span className="material-symbols-outlined">search</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search by company name, domain, or keyword..."/></div><button className="btn primary">Search</button></form></div></section>
-    <section className="section alt"><div className="container explore-grid"><aside className="filters"><div className="filter-head"><h2>Filters</h2><button onClick={reset}>Reset all</button></div><label>Industry / Category<select value={category} onChange={e=>setCategory(e.target.value)}><option value="all">All categories</option>{[...new Set(companies.map(c=>c.category))].map(c=><option key={c}>{c}</option>)}</select></label><div><b>Minimum rating</b><div className="rating-filters">{[0,3.5,4,4.5].map(r=><button key={r} className={rating===r?'active':''} onClick={()=>setRating(r)}>{r===0?'Any':`${r.toFixed(r%1?1:1)}+ ★`}</button>)}</div></div><label>Location<select value={location} onChange={e=>setLocation(e.target.value)}><option value="all">All regions</option>{[...new Set(companies.map(c=>c.location))].map(l=><option key={l}>{l}</option>)}</select></label><label className="check-row"><span>Claimed business profile</span><input type="checkbox" checked={claimed} onChange={e=>setClaimed(e.target.checked)}/></label></aside>
-    <div className="results"><div className="result-toolbar"><p>Showing <b>{results.length}</b> of 18,420 companies</p><label>Sort by:<select value={sort} onChange={e=>setSort(e.target.value)}><option value="relevance">Relevance</option><option value="highest">Highest rated</option><option value="most">Most reviewed</option></select></label></div>{results.length?results.map(c=><article className="company-row" key={c.slug}><div className="row-company"><CompanyMark company={c}/><div><div className="row-title"><h3>{c.name}</h3>{c.claimed?<span className="verified-chip"><span className="material-symbols-outlined">verified</span>Claimed</span>:<span className="unclaimed">Unclaimed</span>}</div><p>{c.domain} · {c.category} · {c.city}</p><small>{c.description}</small></div></div><div className="row-rating"><div><Stars rating={c.rating}/><b>{c.rating.toFixed(1)}</b></div><p>{c.reviews.toLocaleString()} reviews</p><Link className={c.claimed?'btn primary':'btn'} to={`/company/${c.slug}`}>View company</Link></div></article>):<div className="empty-state"><span className="material-symbols-outlined">search_off</span><h3>No matching companies found</h3><button className="btn primary" onClick={reset}>Reset all filters</button></div>}</div></div></section></main>;
+  function reset(){setQuery('');setCategory('all');setRating(0);setMinReviews(0);setLocation('all');setVerifiedOnly(false);setClaimed(false);setParams({});}
+  const activeFilters=(category!=='all'?1:0)+(rating?1:0)+(minReviews?1:0)+(location!=='all'?1:0)+(verifiedOnly?1:0)+(claimed?1:0);
+  return <main className="page-main explore-page">
+    <section className="page-search"><div className="container">
+      <nav className="breadcrumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span className="material-symbols-outlined">chevron_right</span><b>Explore companies</b></nav>
+      <h1>Discover companies.</h1>
+      <p>Compare verified ratings, review distributions, and business response rates.</p>
+      <form className="discover-search" onSubmit={search}>
+        <div className="search-field"><span className="material-symbols-outlined" aria-hidden="true">search</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search by company name, domain, or keyword..." aria-label="Search companies"/></div>
+        <button className="btn primary" type="submit">Search</button>
+      </form>
+    </div></section>
+    <section className="section alt explore-section"><div className="container explore-grid">
+      <div className="mobile-filter-bar">
+        <button type="button" onClick={()=>setFiltersOpen(value=>!value)} aria-expanded={filtersOpen}>
+          <span className="material-symbols-outlined" aria-hidden="true">tune</span>Filters{activeFilters>0&&<b>{activeFilters}</b>}
+        </button>
+        <span>{results.length} {results.length===1?'company':'companies'}</span>
+      </div>
+      <aside className={`filters ${filtersOpen?'filters-open':''}`}>
+        <div className="filter-head"><h2>Filters</h2><button type="button" onClick={reset}>Reset all</button></div>
+        <label>Industry / Category<select value={category} onChange={e=>setCategory(e.target.value)}><option value="all">All categories</option>{[...new Set(source.map(c=>c.category))].map(c=><option key={c}>{c}</option>)}</select></label>
+        <div><b>Minimum rating</b><div className="rating-filters">{[0,3.5,4,4.5].map(r=><button type="button" key={r} className={rating===r?'active':''} aria-pressed={rating===r} onClick={()=>setRating(r)}>{r===0?'Any':`${r.toFixed(1)}+ ★`}</button>)}</div></div>
+        <label>Minimum reviews<select value={minReviews} onChange={e=>setMinReviews(Number(e.target.value))}><option value={0}>Any review count</option><option value={1000}>1,000+ reviews</option><option value={2500}>2,500+ reviews</option></select></label>
+        <label>Location<select value={location} onChange={e=>setLocation(e.target.value)}><option value="all">All regions</option>{[...new Set(source.map(c=>c.location))].map(value=><option key={value}>{value}</option>)}</select></label>
+        <div className="filter-checks">
+          <label className="check-row"><span>Verified reviews available</span><input type="checkbox" checked={verifiedOnly} onChange={e=>setVerifiedOnly(e.target.checked)}/></label>
+          <label className="check-row"><span>Claimed business profile</span><input type="checkbox" checked={claimed} onChange={e=>setClaimed(e.target.checked)}/></label>
+        </div>
+      </aside>
+      <div className="results">
+        <div className="result-toolbar">
+          <p>Showing <b>{results.length}</b> {results.length===1?'company':'companies'}</p>
+          <label>Sort by:<select value={sort} onChange={e=>setSort(e.target.value)}><option value="relevance">Relevance</option><option value="highest">Highest rated</option><option value="most">Most reviewed</option></select></label>
+        </div>
+        {results.length ? results.map(c=><article className="company-row" key={c.slug}>
+          <div className="row-company"><CompanyMark company={c}/><div>
+            <div className="row-title"><h3>{c.name}</h3>{c.claimed?<span className="verified-chip"><span className="material-symbols-outlined" aria-hidden="true">verified</span>Claimed</span>:<span className="unclaimed">Unclaimed</span>}</div>
+            <p>{c.domain} · {c.category} · {c.city}</p><small>{c.description}</small>
+          </div></div>
+          <div className="row-rating"><div><Stars rating={c.rating}/><b>{c.rating.toFixed(1)}</b></div><p>{c.reviews.toLocaleString()} reviews</p><Link className={c.claimed?'btn primary':'btn'} to={`/company/${c.slug}`}>View company</Link></div>
+        </article>) : <div className="empty-state">
+          <span className="material-symbols-outlined" aria-hidden="true">search_off</span><h3>No matching companies found</h3><p>Try broadening your search or clearing active filters.</p><button className="btn primary" onClick={reset}>Reset all filters</button>
+        </div>}
+      </div>
+    </div></section>
+  </main>;
 }
 
 function CategoryPage() {
@@ -319,36 +374,123 @@ function CompanyPage() {
   const [follow,setFollow]=useState(false);
   const [method,setMethod]=useState(false);
   const [filter,setFilter]=useState('all');
+  const [starFilter,setStarFilter]=useState(0);
   const [search,setSearch]=useState('');
   const [sort,setSort]=useState('recent');
+  const [withReply,setWithReply]=useState(false);
   const [helpful,setHelpful]=useState({});
   const [report,setReport]=useState(null);
   const reviews=[
-    {id:1,name:'Claire Lindqvist',initials:'CL',rating:5,verified:true,date:'Dec 14, 2026',title:'Solid oak credenza exceeded expectations',body:'Ordered the 72-inch credenza in natural oil finish. Delivery arrived ahead of schedule and the white-glove crew leveled everything carefully. The finish and soft-close drawers are excellent.',response:'Thank you for sharing this, Claire. We are delighted the Portland assembly crew exceeded your expectations.',helpful:28,theme:'oak delivery'},
-    {id:2,name:'Daniel Kowalski',initials:'DK',rating:3,verified:true,date:'Dec 9, 2026',title:'Great build quality, delayed custom stain',body:'The acoustic felt and oak frame feel sturdy and look sharp in my study. The custom finish took six weeks instead of three, with limited status updates.',response:'We apologise for the update gap, Daniel. Your feedback has been shared with our custom-finish team.',helpful:19,theme:'lead times finish support'},
-    {id:3,name:'Amelia Hart',initials:'AH',rating:4,verified:false,date:'Dec 4, 2026',title:'Thoughtful advice without sales pressure',body:'The design consultation was helpful and practical. I received clear options and no pressure to choose the most expensive configuration.',response:null,helpful:11,theme:'advice service consultation'}
+    {id:1,name:'Claire Lindqvist',initials:'CL',product:'Walnut Studio Credenza',rating:5,verified:true,date:'Dec 14, 2026',title:'Solid oak credenza exceeded expectations',body:'Ordered the 72-inch credenza in natural oil finish. Delivery arrived ahead of schedule and the white-glove crew leveled everything carefully. The finish and soft-close drawers are excellent.',response:'Thank you for sharing this, Claire. We are delighted the Portland assembly crew exceeded your expectations.',responseDate:'Dec 15, 2026',helpful:28,theme:'oak delivery'},
+    {id:2,name:'Daniel Kowalski',initials:'DK',product:'Acoustic Desk Partition',rating:3,verified:true,date:'Dec 9, 2026',title:'Great build quality, delayed custom stain',body:'The acoustic felt and oak frame feel sturdy and look sharp in my study. The custom finish took six weeks instead of three, with limited status updates.',response:'We apologise for the update gap, Daniel. Your feedback has been shared with our custom-finish team.',responseDate:'Dec 10, 2026',helpful:19,theme:'lead times finish support'},
+    {id:3,name:'Amelia Hart',initials:'AH',product:'Showroom Design Consultation',rating:4,verified:false,date:'Dec 4, 2026',title:'Thoughtful advice without sales pressure',body:'The design consultation was helpful and practical. I received clear options and no pressure to choose the most expensive configuration.',response:null,responseDate:null,helpful:11,theme:'advice service consultation'}
   ];
-  let visible=reviews.filter(r=>(filter==='all'||(filter==='verified'&&r.verified)||(filter==='positive'&&r.rating>=4)||(filter==='critical'&&r.rating<=3))&&(!search||`${r.title} ${r.body} ${r.theme}`.toLowerCase().includes(search.toLowerCase())));
+  let visible=reviews.filter(r=>(filter==='all'||(filter==='verified'&&r.verified)||(filter==='positive'&&r.rating>=4)||(filter==='critical'&&r.rating<=3))&&(!starFilter||r.rating===starFilter)&&(!withReply||Boolean(r.response))&&(!search||`${r.title} ${r.body} ${r.theme} ${r.product}`.toLowerCase().includes(search.toLowerCase())));
   if(sort==='helpful') visible=[...visible].sort((a,b)=>b.helpful-a.helpful);
+  const distribution=[[5,77,1100],[4,14,200],[3,5,71],[2,2,29],[1,2,28]];
+  const hasReviewFilters=filter!=='all'||starFilter>0||Boolean(search)||withReply;
+  function clearReviewFilters(){setFilter('all');setStarFilter(0);setSearch('');setWithReply(false);}
   return <main className="page-main company-page">
-    <section className="company-header"><div className="container"><nav className="breadcrumb"><Link to="/">Home</Link><span>›</span><Link to="/explore">{company.category}</Link><span>›</span><b>{company.name}</b></nav><div className="company-header-row"><div className="company-heading"><CompanyMark company={company} large/><div><div className="row-title"><h1>{company.name}</h1>{company.claimed&&<span className="verified-chip"><span className="material-symbols-outlined">verified</span>Claimed business</span>}</div><p><a href={`https://${company.domain}`} target="_blank" rel="noreferrer">{company.domain} ↗</a><span>{company.category}</span><span>· {company.city}</span></p></div></div><div className="company-actions"><button className={`btn ${follow?'active-follow':''}`} onClick={()=>setFollow(v=>!v)}><span className="material-symbols-outlined">{follow?'bookmark':'bookmark_border'}</span>{follow?'Following':'Follow company'}</button><Link className="btn primary" to="/write-a-review"><span className="material-symbols-outlined">rate_review</span>Write a review</Link></div></div></div></section>
-    <section className="section alt"><div className="container company-layout"><div className="company-main">
-      <div className="card rating-overview"><div className="rating-main"><strong>{company.rating.toFixed(1)}</strong><span>/ 5</span><Stars rating={company.rating} size="large"/><b>Excellent</b><small>Based on {company.reviews.toLocaleString()} reviews</small></div><div className="distribution">{[['5 stars',77],['4 stars',14],['3 stars',5],['2 stars',2],['1 star',2]].map(([label,p])=><div className="dist-row" key={label}><span>{label}</span><div><i style={{width:`${p}%`}}/></div><b>{p}%</b></div>)}</div></div>
-      <div className="method"><button onClick={()=>setMethod(v=>!v)}><span className="material-symbols-outlined">calculate</span><b>How this rating is calculated</b><span>{method?'Hide':'View verification methodology'}</span></button>{method&&<p>Verity calculates overall scores using a time-weighted average of published reviews, with greater weight for recent and order-verified experiences. Companies cannot pay to alter or suppress their score.</p>}</div>
-      <div className="card insights"><div className="card-title"><span className="material-symbols-outlined">auto_awesome</span><h2>Review insights</h2><span className="chip">AI-generated summary</span></div><div className="insight-grid"><div className="positive"><h3><span className="material-symbols-outlined">thumb_up</span>Common positive themes</h3><ul><li>Solid oak joinery and finish accuracy</li><li>Punctual white-glove delivery</li><li>Fast replacement of transit damage</li></ul></div><div className="negative"><h3><span className="material-symbols-outlined">info</span>Common negative themes</h3><ul><li>Custom stain lead-time extensions</li><li>Limited rural delivery windows</li></ul></div></div></div>
-      <div className="review-toolbar"><div className="review-tabs">{[['all','All reviews'],['verified','Verified experiences'],['positive','Positive (4–5★)'],['critical','Critical (1–3★)']].map(([id,label])=><button key={id} className={filter===id?'active':''} onClick={()=>setFilter(id)}>{label}</button>)}</div><div className="review-search-sort"><div className="search-field"><span className="material-symbols-outlined">search</span><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search reviews..."/></div><select value={sort} onChange={e=>setSort(e.target.value)}><option value="recent">Most recent</option><option value="helpful">Most helpful</option></select></div></div>
-      <div className="reviews-list">{visible.map(r=><article className="card review-card" key={r.id}><div className="review-head"><div className="reviewer"><div className="avatar">{r.initials}</div><div><b>{r.name}</b><small>Purchase · Verified customer</small></div></div><div className="review-date">{r.verified&&<span className="verified-chip"><span className="material-symbols-outlined">verified</span>Verified experience</span>}<small>{r.date}</small></div></div><Stars rating={r.rating}/><h3>{r.title}</h3><p>{r.body}</p>{r.response&&<div className="business-response"><b><span className="material-symbols-outlined">reply</span>Response from {company.name}</b><p>{r.response}</p></div>}<footer><button onClick={()=>setHelpful(v=>({...v,[r.id]:!v[r.id]}))}><span className="material-symbols-outlined">{helpful[r.id]?'thumb_up':'thumb_up_off_alt'}</span>Helpful ({r.helpful+(helpful[r.id]?1:0)})</button><button onClick={()=>setReport(r)}><span className="material-symbols-outlined">flag</span>Report review</button></footer></article>)}</div>
-    </div><aside className="company-sidebar"><div className="card"><h2>About {company.name}</h2><p>{company.description}</p><dl><div><dt>Category</dt><dd>{company.category}</dd></div><div><dt>Location</dt><dd>{company.city}</dd></div><div><dt>Website</dt><dd><a href={`https://${company.domain}`}>{company.domain}</a></dd></div><div><dt>Profile status</dt><dd>{company.claimed?'Claimed':'Unclaimed'}</dd></div></dl></div></aside></div></section>
-    {report&&<div className="modal-backdrop" role="presentation" onMouseDown={()=>setReport(null)}><div className="modal" role="dialog" aria-modal="true" onMouseDown={e=>e.stopPropagation()}><h2>Report this review</h2><p>Tell us why this review may violate the community guidelines.</p><select defaultValue=""><option value="" disabled>Select a reason</option><option>Spam or advertising</option><option>Off-topic</option><option>Personal information</option><option>Harassment</option></select><div className="modal-actions"><button className="btn" onClick={()=>setReport(null)}>Cancel</button><button className="btn primary" onClick={()=>setReport(null)}>Submit report</button></div></div></div>}
+    <section className="company-header"><div className="container">
+      <nav className="breadcrumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span className="material-symbols-outlined">chevron_right</span><Link to="/explore">{company.category}</Link><span className="material-symbols-outlined">chevron_right</span><b>{company.name}</b></nav>
+      <div className="company-header-row">
+        <div className="company-heading"><CompanyMark company={company} large/><div>
+          <div className="row-title"><h1>{company.name}</h1>{company.claimed&&<span className="verified-chip"><span className="material-symbols-outlined" aria-hidden="true">verified</span>Claimed business</span>}</div>
+          <p>
+            <a href={`https://${company.domain}`} target="_blank" rel="noreferrer"><span>{company.domain}</span><span className="material-symbols-outlined" aria-hidden="true">open_in_new</span></a>
+            <span>{company.category}</span>
+            <span className="company-location"><span className="material-symbols-outlined" aria-hidden="true">location_on</span>{company.city}</span>
+          </p>
+        </div></div>
+        <div className="company-actions">
+          <button type="button" className={`btn ${follow?'active-follow':''}`} onClick={()=>setFollow(value=>!value)} aria-pressed={follow}><span className="material-symbols-outlined" aria-hidden="true">{follow?'bookmark':'bookmark_border'}</span>{follow?'Following':'Follow company'}</button>
+          <Link className="btn primary" to={`/write-a-review?company=${company.slug}`}><span className="material-symbols-outlined" aria-hidden="true">rate_review</span>Write a review</Link>
+        </div>
+      </div>
+    </div></section>
+    <section className="section alt company-profile-section"><div className="container company-layout">
+      <div className="company-main">
+        <div className="card rating-overview">
+          <div className="rating-main">
+            <div className="company-score"><strong>{company.rating.toFixed(1)}</strong><span>/ 5</span></div>
+            <Stars rating={company.rating} size="large"/>
+            <b>Excellent</b>
+            <small>Based on {company.reviews.toLocaleString()} reviews · Illustrative profile data</small>
+          </div>
+          <div className="distribution" aria-label="Rating distribution">
+            {distribution.map(([stars,percent,count])=><button type="button" className={`dist-row ${starFilter===stars?'active':''}`} key={stars} onClick={()=>setStarFilter(value=>value===stars?0:stars)} aria-pressed={starFilter===stars}>
+              <span>{stars} {stars===1?'star':'stars'}</span><span className="dist-track"><i style={{width:`${percent}%`}}/></span><b>{percent}% · {count.toLocaleString()}</b>
+            </button>)}
+          </div>
+          <div className="method">
+            <div className="method-head"><span className="material-symbols-outlined" aria-hidden="true">calculate</span><b>How this rating is calculated</b><button type="button" onClick={()=>setMethod(value=>!value)} aria-expanded={method}>{method?'Hide':'View verification methodology'}</button></div>
+            {method&&<p>Verity calculates overall scores using a time-weighted average of published reviews, with greater weight for recent and order-verified experiences. Companies cannot pay to alter, suppress, or re-weight their score.</p>}
+          </div>
+        </div>
+
+        <div className="card insights">
+          <div className="card-title"><span className="material-symbols-outlined" aria-hidden="true">auto_awesome</span><h2>Review insights</h2><span className="chip">Illustrative summary</span></div>
+          <div className="insight-grid">
+            <div className="positive"><h3><span className="material-symbols-outlined" aria-hidden="true">thumb_up</span>Common positive themes</h3><ul><li>Solid oak joinery and finish accuracy</li><li>Punctual white-glove delivery</li><li>Fast replacement of transit damage</li></ul></div>
+            <div className="negative"><h3><span className="material-symbols-outlined" aria-hidden="true">info</span>Common negative themes</h3><ul><li>Custom stain lead-time extensions</li><li>Limited rural delivery windows</li></ul></div>
+          </div>
+          <div className="review-topics"><span>Frequently mentioned topics:</span>{[['Solid oak','oak'],['White-glove delivery','delivery'],['Lead times','lead time'],['Customer support','support']].map(([label,term])=><button type="button" key={term} onClick={()=>setSearch(term)}>{label}</button>)}</div>
+        </div>
+
+        <div className="review-toolbar">
+          <div className="review-tabs" role="tablist" aria-label="Filter customer reviews">{[['all','All reviews'],['verified','Verified experiences'],['positive','Positive (4–5★)'],['critical','Critical (1–3★)']].map(([id,label])=><button type="button" role="tab" aria-selected={filter===id} key={id} className={filter===id?'active':''} onClick={()=>setFilter(id)}>{label}</button>)}</div>
+          <div className="review-search-sort">
+            <div className="search-field"><span className="material-symbols-outlined" aria-hidden="true">search</span><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search reviews (e.g. delivery, oak, warranty)..." aria-label="Search reviews"/></div>
+            <select value={sort} onChange={event=>setSort(event.target.value)} aria-label="Sort reviews"><option value="recent">Most recent</option><option value="helpful">Most helpful</option></select>
+          </div>
+          <div className="review-meta-toolbar">
+            <p>Showing {visible.length?`1–${visible.length}`:'0'} of {reviews.length} illustrative reviews</p>
+            <div>
+              <button type="button" className={`reply-filter ${withReply?'active':''}`} onClick={()=>setWithReply(value=>!value)} aria-pressed={withReply}><span className="material-symbols-outlined" aria-hidden="true">forum</span>With company reply</button>
+              {hasReviewFilters&&<button type="button" className="clear-review-filters" onClick={clearReviewFilters}><span className="material-symbols-outlined" aria-hidden="true">close</span>Clear filters</button>}
+            </div>
+          </div>
+        </div>
+        {visible.length ? <div className="reviews-list">{visible.map(review=><article className="card review-card" key={review.id}>
+          <div className="review-head">
+            <div className="reviewer"><div className="avatar">{review.initials}</div><div><b>{review.name}</b><small>Purchase · {review.product}</small></div></div>
+            <div className="review-date">{review.verified?<span className="verified-chip"><span className="material-symbols-outlined" aria-hidden="true">verified</span>Verified experience</span>:<span className="unverified">Unverified review</span>}<small>{review.date}</small></div>
+          </div>
+          <Stars rating={review.rating}/><h3>{review.title}</h3><p>{review.body}</p>
+          {review.response&&<div className="business-response"><div className="business-response-head"><div><CompanyMark company={company}/><b>Response from {company.name}</b></div><small>{review.responseDate}</small></div><p>{review.response}</p></div>}
+          <footer>
+            <button type="button" onClick={()=>setHelpful(value=>({...value,[review.id]:!value[review.id]}))} aria-pressed={Boolean(helpful[review.id])}><span className="material-symbols-outlined" aria-hidden="true">thumb_up</span>Helpful ({review.helpful+(helpful[review.id]?1:0)})</button>
+            <button type="button" onClick={()=>setReport(review)}><span className="material-symbols-outlined" aria-hidden="true">flag</span>Report review</button>
+          </footer>
+        </article>)}</div> : <div className="empty-state review-empty-state">
+          <span className="material-symbols-outlined" aria-hidden="true">filter_list_off</span><h3>No reviews match these filters</h3><p>Try clearing one of your active filters or searching a different keyword.</p><button className="btn primary" onClick={clearReviewFilters}>Reset all filters</button>
+        </div>}
+      </div>
+      <aside className="company-sidebar">
+        <div className="card company-about-card">
+          <div className="company-about-mark"><CompanyMark company={company}/></div>
+          <div className="company-about-copy"><span>Illustrative profile</span><h2>About {company.name}</h2><p>{company.description}</p></div>
+          <dl>
+            <div><dt>Website</dt><dd><a href={`https://${company.domain}`} target="_blank" rel="noreferrer">{company.domain}<span className="material-symbols-outlined" aria-hidden="true">open_in_new</span></a></dd></div>
+            <div><dt>Category</dt><dd>{company.category}</dd></div>
+            <div><dt>Location</dt><dd>{company.city}</dd></div>
+            <div><dt>Profile status</dt><dd>{company.claimed?'Claimed':'Unclaimed'}</dd></div>
+          </dl>
+          <Link className="btn primary" to={`/write-a-review?company=${company.slug}`}>Write a review for {company.name}</Link>
+        </div>
+      </aside>
+    </div></section>
+    {report&&<div className="modal-backdrop" role="presentation" onMouseDown={()=>setReport(null)}><div className="modal" role="dialog" aria-modal="true" onMouseDown={event=>event.stopPropagation()}><h2>Report this review</h2><p>Tell us why this review may violate the community guidelines.</p><select defaultValue=""><option value="" disabled>Select a reason</option><option>Spam or advertising</option><option>Off-topic</option><option>Personal information</option><option>Harassment</option></select><div className="modal-actions"><button className="btn" onClick={()=>setReport(null)}>Cancel</button><button className="btn primary" onClick={()=>setReport(null)}>Submit report</button></div></div></div>}
   </main>;
 }
 
 function ReviewPage() {
   const [reviewParams]=useSearchParams();
   const initialRating=Number(reviewParams.get('rating'));
+  const initialCompany=companies.find(item=>item.slug===reviewParams.get('company'))?.name||companies[0].name;
   const [rating,setRating]=useState(initialRating>=1&&initialRating<=5?initialRating:0);
   const [exp,setExp]=useState('Purchase');
-  const [company,setCompany]=useState('UrbanNest Interiors');
+  const [company,setCompany]=useState(initialCompany);
   const [headline,setHeadline]=useState('');
   const [body,setBody]=useState('');
   const [error,setError]=useState('');
@@ -376,7 +518,7 @@ function ReviewPage() {
       setError(error.message);
     }
   }
-  if(published)return <main className="auth-page"><div className="review-card-confirm"><div className="confirm-icon">✓</div><h1>Your review is published</h1><p>Thank you for sharing an independent review. It is now live on {company}&apos;s profile.</p><div><Link className="btn primary" to="/company/urbannest-interiors">View company profile</Link><button className="btn" onClick={()=>{setPublished(false);setRating(0);setHeadline('');setBody('');}}>Write another review</button></div></div></main>;
+  if(published)return <main className="auth-page"><div className="review-card-confirm"><div className="confirm-icon">✓</div><h1>Your review is published</h1><p>Thank you for sharing an independent review. It is now live on {company}&apos;s profile.</p><div><Link className="btn primary" to={`/company/${companies.find(item=>item.name===company)?.slug||companies[0].slug}`}>View company profile</Link><button className="btn" onClick={()=>{setPublished(false);setRating(0);setHeadline('');setBody('');}}>Write another review</button></div></div></main>;
   return <main className="review-page"><div className="review-form-wrap"><h1>Share your experience</h1><p>Write an honest review to help other consumers make informed decisions.</p><form className="card review-form" onSubmit={submit} noValidate>
     <label>Company<div className="search-field"><span className="material-symbols-outlined">search</span><input value={company} onChange={e=>setCompany(e.target.value)} placeholder="Search by company name or website"/></div></label>
     <div><div className="field-head"><b>Your rating</b><span>{rating?`${rating} star${rating>1?'s':''} selected`:'Select 1 to 5 stars'}</span></div><div className="star-picker">{[1,2,3,4,5].map(n=><button type="button" key={n} className={n<=rating?'active':''} onClick={()=>{setRating(n);setError('')}} aria-label={`${n} star${n>1?'s':''}`}>★</button>)}</div></div>
