@@ -4,13 +4,22 @@ import { BrowserRouter, Link, Route, Routes, useLocation, useNavigate, useParams
 import './styles.css';
 import Homepage from './home/HomePage';
 import DiscoverBusinesses from './home/discover/DiscoverBusinesses';
+import BusinessComparison from './home/discover/BusinessComparison';
 import {BusinessComparisonProvider} from './home/discover/BusinessComparisonContext';
 import CategoriesPage from './home/categories/CategoriesPage';
+import ConsumerAuth from './home/auth/ConsumerAuth';
+import WriteReview from './home/reviews/WriteReview';
+import SearchResults from './home/search/SearchResults';
+import PublicReviewerProfile from './home/reviews/PublicReviewerProfile';
+import RequestBusinessPage from './home/request-business/RequestBusinessPage';
 import {categoryNodes} from './home/categories/data';
 const WebsiteChecker = React.lazy(() => import('./home/website/WebsiteChecker'));
-const BusinessComparison = React.lazy(() => import('./home/discover/BusinessComparison'));
 const CategoryDetails = React.lazy(() => import('./home/categories/CategoryDetails'));
-import { getCompanies, getCompany, getCompanyReviews, getRecentReviews, publishReview, searchCompanies } from './api.js';
+const HowItWorksPage = React.lazy(() => import('./home/how-it-works/HowItWorksPage'));
+const TrustCentrePage = React.lazy(() => import('./home/trust/TrustCentrePage'));
+const AboutUsPage = React.lazy(() => import('./home/about/AboutUsPage'));
+const HelpCentrePage = React.lazy(() => import('./home/help/HelpCentrePage'));
+import { getCompanies, getCompany, getCompanyReviews, getRecentReviews, searchCompanies } from './api.js';
 import { parseDiscoveryQuery } from '../lib/discovery.js';
 
 const categories = [
@@ -103,6 +112,43 @@ function mapReviewRecord(record) {
     responseDate: null,
     theme: `${record.title} ${record.body}`.toLowerCase()
   };
+}
+
+function formatReviewDetailDate(value) {
+  const date = value ? new Date(value) : null;
+  return date && !Number.isNaN(date.valueOf())
+    ? date.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
+    : 'Not provided';
+}
+
+function parseReviewValue(value) {
+  if (typeof value !== 'string') return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return value;
+  }
+}
+
+function reviewTextList(value) {
+  const parsed = parseReviewValue(value);
+  if (Array.isArray(parsed)) return parsed.filter(item => typeof item === 'string' && item.trim()).map(item => item.trim());
+  if (typeof parsed === 'string' && parsed.trim()) return [parsed.trim()];
+  return [];
+}
+
+function reviewAspectRatings(value) {
+  const parsed = parseReviewValue(value);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+  return parsed;
+}
+
+function publicReviewMedia(review) {
+  const parsed = parseReviewValue(review?.public_media);
+  if (!Array.isArray(parsed)) return [];
+  return parsed.filter(item => item && item.visibility === 'public' && typeof item.url === 'string' &&
+    ((item.url.startsWith('/') && !item.url.startsWith('//')) || item.url.startsWith('https://')))
+    .map(item => ({ ...item, type: item.type === 'video' ? 'video' : 'image' }));
 }
 
 function Header() {
@@ -225,7 +271,7 @@ function Footer() {
           <div className="footer-status"><span></span>Independent & consumer-led</div>
         </div>
         <nav className="footer-column" aria-label="Platform links"><b>Platform</b><Link to="/explore">Explore companies</Link><Link to="/category/home-living">Categories</Link><Link to="/write-a-review">Write a review</Link><Link to="/how-it-works">How it works</Link></nav>
-        <nav className="footer-column" aria-label="Company links"><b>Company</b><Link to="/about">About Verity</Link><Link to="/help">Help centre</Link><Link to="/for-businesses">Business solutions</Link><Link to="/help">Trust and safety</Link></nav>
+        <nav className="footer-column" aria-label="Company links"><b>Company</b><Link to="/about">About Verity</Link><Link to="/help">Help centre</Link><Link to="/for-businesses">Business solutions</Link><Link to="/trust">Trust Centre</Link></nav>
         <nav className="footer-column" aria-label="Legal links"><b>Legal</b><Link to="/help">Community guidelines</Link><Link to="/help">Privacy policy</Link><Link to="/help">Terms and conditions</Link></nav>
       </div>
       <div className="footer-bottom">
@@ -339,7 +385,7 @@ function HomePage() {
       <div className="reviews-carousel">
         <div className="carousel-heading"><div><h2>Recently reviewed</h2><p>Published customer experiences from the directory.</p></div>{reviewSlides.length>1&&<div className="carousel-controls"><span>{carouselSlide*2+1}–{Math.min(recentReviews.length,carouselSlide*2+2)} of {recentReviews.length}</span><button type="button" onClick={()=>showSlide(carouselSlide-1)} aria-label="Previous reviews"><span className="material-symbols-outlined">chevron_left</span></button><button type="button" onClick={()=>showSlide(carouselSlide+1)} aria-label="Next reviews"><span className="material-symbols-outlined">chevron_right</span></button></div>}</div>
         {reviewsError?<div className="empty-state" role="alert">{reviewsError}</div>:reviewSlides.length?<div className="review-slide-grid">{reviewSlides[carouselSlide]?.map(review=><article className="carousel-review" key={review.id}>
-          <div className="carousel-review-top"><Stars rating={review.rating}/><span className={review.verified?'verified-chip':'unverified-chip'}>{review.verified?'Verified':'Unverified'}</span></div>
+          <div className="carousel-review-top"><Stars rating={review.rating}/><Link to="/trust#verification-labels" className={review.verified?'verified-chip':'unverified-chip'}>{review.verified?'Verified':'Unverified'}</Link></div>
           <div className="carousel-review-copy"><h3>{review.title}</h3><p>{review.body}</p></div>
           <div className="carousel-review-author"><div className="avatar">{review.initials}</div><div><b>{review.name}</b><small>on <Link to={`/company/${review.slug}`}>{review.company}</Link> · {review.date}</small></div><Link className="review-company-link" to={`/company/${review.slug}`} aria-label={`${review.company} profile`}><CompanyMark company={{mark:review.company_mark}}/></Link></div>
         </article>)}</div>:<div className="empty-state">No reviews have been published yet.</div>}
@@ -361,7 +407,7 @@ function HomePage() {
           ['lock','03 · Public review history','Businesses can respond publicly; they cannot alter a customer’s published review.','lock']
         ].map(([id,title,copy,icon])=><button type="button" key={id} className={`verification-tab ${verificationStep===id?'active':''}`} onClick={()=>setVerificationStep(id)}><span className="verification-tab-head"><b>{title}</b><span className="material-symbols-outlined">{icon}</span></span><span className="verification-tab-copy">{copy}</span></button>)}</div>
       </div>
-      <div className="audit-card"><div className="audit-header"><div className="audit-company"><CompanyMark company={{mark:recentReviews[0]?.company_mark}}/><div><b>{recentReviews[0]?.company||'Review integrity overview'}</b><small>{recentReviews[0]?'Most recently published review':'No published review is available yet'}</small></div></div>{recentReviews[0]&&<span className={recentReviews[0].verified?'verified-chip':'unverified-chip'}>{recentReviews[0].verified?'Verified':'Unverified'}</span>}</div>
+      <div className="audit-card"><div className="audit-header"><div className="audit-company"><CompanyMark company={{mark:recentReviews[0]?.company_mark}}/><div><b>{recentReviews[0]?.company||'Review integrity overview'}</b><small>{recentReviews[0]?'Most recently published review':'No published review is available yet'}</small></div></div>{recentReviews[0]&&<Link to="/trust#verification-labels" className={recentReviews[0].verified?'verified-chip':'unverified-chip'}>{recentReviews[0].verified?'Verified':'Unverified'}</Link>}</div>
         {recentReviews[0]?<div className="audit-review"><div><Stars rating={recentReviews[0].rating}/><small>{recentReviews[0].name} · {recentReviews[0].date}</small></div><p>“{recentReviews[0].body}”</p></div>:<div className="audit-review"><p>No published customer experiences are available yet.</p></div>}
         <div className="audit-checks">{[
           ['order','receipt_long','Verification status','Shown when confirmed'],
@@ -479,7 +525,7 @@ function ExplorePage() {
         </div>
         {searchError?<div className="empty-state" role="alert"><h3>Search is unavailable</h3><p>{searchError}</p></div>:searchLoading?<div className="empty-state" role="status">Searching the company directory…</div>:results.length ? results.map(c=><article className="company-row" key={c.slug}>
           <div className="row-company"><CompanyMark company={c}/><div>
-            <div className="row-title"><h3>{c.name}</h3>{c.claimed?<span className="verified-chip"><span className="material-symbols-outlined" aria-hidden="true">verified</span>Claimed</span>:<span className="unclaimed">Unclaimed</span>}</div>
+            <div className="row-title"><h3>{c.name}</h3>{c.claimed?<Link to="/trust#identity-verification" className="verified-chip"><span className="material-symbols-outlined" aria-hidden="true">verified</span>Claimed</Link>:<span className="unclaimed">Unclaimed</span>}</div>
             <p>{c.domain} · {c.category} · {c.city}</p><small>{c.description}</small><small className="company-search-evidence">{c.reviews.toLocaleString()} reviews · {c.verifiedReviewCount.toLocaleString()} verified experiences</small>
           </div></div>
           <div className="row-rating"><Stars rating={c.rating}/><Link className={c.claimed?'btn primary':'btn'} to={`/company/${c.slug}`}>View company</Link></div>
@@ -591,7 +637,7 @@ function CompanyPage() {
           </div>
           <div className="method">
             <div className="method-head"><span className="material-symbols-outlined" aria-hidden="true">calculate</span><b>How this rating is calculated</b><button type="button" onClick={()=>setMethod(value=>!value)} aria-expanded={method}>{method?'Hide':'View verification methodology'}</button></div>
-            {method&&<p>Verity calculates overall scores using a time-weighted average of published reviews, with greater weight for recent and order-verified experiences. Companies cannot pay to alter, suppress, or re-weight their score.</p>}
+            {method&&<p>The profile displays the rating and review count stored for this business. This version does not recalculate ratings from individual reviews or apply verified-purchase weighting. <Link to="/trust#ratings">Read the rating and verification methodology</Link>.</p>}
           </div>
         </div>
 
@@ -600,7 +646,7 @@ function CompanyPage() {
           <p className="company-review-summary">{reviews.length.toLocaleString()} published review details are available for this profile, including {reviews.filter(review=>review.verified).length.toLocaleString()} verified experiences.</p>
         </div>
 
-        <div className="review-toolbar">
+        <div className="review-toolbar" id="company-reviews">
           <div className="review-tabs" role="tablist" aria-label="Filter customer reviews">{[['all','All reviews'],['verified','Verified experiences'],['positive','Positive (4–5★)'],['critical','Critical (1–3★)']].map(([id,label])=><button type="button" role="tab" aria-selected={filter===id} key={id} className={filter===id?'active':''} onClick={()=>setFilter(id)}>{label}</button>)}</div>
           <div className="review-search-sort">
             <div className="search-field"><span className="material-symbols-outlined search-icon" aria-hidden="true">search</span><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search reviews (e.g. delivery, oak, warranty)..." aria-label="Search reviews"/></div>
@@ -616,12 +662,15 @@ function CompanyPage() {
         {visible.length ? <div className="reviews-list">{visible.map(review=><article className="card review-card" key={review.id}>
           <div className="review-head">
             <div className="reviewer"><div className="avatar">{review.initials}</div><div><b>{review.name}</b><small>{review.product} experience</small></div></div>
-            <div className="review-date">{review.verified?<span className="verified-chip"><span className="material-symbols-outlined" aria-hidden="true">verified</span>Verified experience</span>:<span className="unverified">Unverified review</span>}<small>{review.date}</small></div>
+            <div className="review-date"><Link to="/trust#verification-labels" className={review.verified?'verified-chip':'unverified'}>{review.verified?<><span className="material-symbols-outlined" aria-hidden="true">verified</span>Verified experience</>:'Unverified review'}</Link><small>{review.date}</small></div>
           </div>
-          <Stars rating={review.rating}/><h3>{review.title}</h3><p>{review.body}</p>
+          <Stars rating={review.rating}/><h3><Link className="review-detail-title" to={`/company/${company.slug}/reviews/${encodeURIComponent(review.id)}`}>{review.title||'Customer experience'}</Link></h3><p>{review.body}</p>
           <footer>
-            <button type="button" onClick={()=>setHelpful(value=>({...value,[review.id]:!value[review.id]}))} aria-pressed={Boolean(helpful[review.id])}><span className="material-symbols-outlined" aria-hidden="true">thumb_up</span>Helpful ({review.helpful+(helpful[review.id]?1:0)})</button>
-            <button type="button" onClick={()=>setReport(review)}><span className="material-symbols-outlined" aria-hidden="true">flag</span>Report review</button>
+            <Link className="review-detail-link" to={`/company/${company.slug}/reviews/${encodeURIComponent(review.id)}`}>Read full review<span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span></Link>
+            <div className="review-card-actions">
+              <button type="button" onClick={()=>setHelpful(value=>({...value,[review.id]:!value[review.id]}))} aria-pressed={Boolean(helpful[review.id])}><span className="material-symbols-outlined" aria-hidden="true">thumb_up</span>Helpful ({review.helpful+(helpful[review.id]?1:0)})</button>
+              <button type="button" onClick={()=>setReport(review)}><span className="material-symbols-outlined" aria-hidden="true">flag</span>Report review</button>
+            </div>
           </footer>
         </article>)}</div> : <div className="empty-state review-empty-state">
           <span className="material-symbols-outlined" aria-hidden="true">filter_list_off</span><h3>No reviews match these filters</h3><p>Try clearing one of your active filters or searching a different keyword.</p><button className="btn primary" onClick={clearReviewFilters}>Reset all filters</button>
@@ -642,6 +691,221 @@ function CompanyPage() {
       </aside>
     </div></section>
     {report&&<div className="modal-backdrop" role="presentation" onMouseDown={()=>setReport(null)}><div className="modal" role="dialog" aria-modal="true" onMouseDown={event=>event.stopPropagation()}><h2>Report this review</h2><p>Tell us why this review may violate the community guidelines.</p><select defaultValue=""><option value="" disabled>Select a reason</option><option>Spam or advertising</option><option>Off-topic</option><option>Personal information</option><option>Harassment</option></select><div className="modal-actions"><button className="btn" onClick={()=>setReport(null)}>Cancel</button><button className="btn primary" onClick={()=>setReport(null)}>Submit report</button></div></div></div>}
+  </main>;
+}
+
+function ReviewDetailPage() {
+  const { slug, reviewId } = useParams();
+  const [detail, setDetail] = useState({ company: null, review: null, related: [], loading: true, error: '' });
+  const [votedHelpful, setVotedHelpful] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState('');
+  const [reportPrepared, setReportPrepared] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareError, setShareError] = useState('');
+  const [activeMedia, setActiveMedia] = useState(0);
+  const [mediaOpen, setMediaOpen] = useState(false);
+  const media = publicReviewMedia(detail.review);
+  const review = detail.review;
+  const company = detail.company;
+  const helpfulStorageKey = `verity-review-helpful:${slug}:${reviewId}`;
+  const shareUrl = typeof window === 'undefined' ? '' : window.location.href;
+
+  useEffect(() => {
+    let active = true;
+    setDetail({ company: null, review: null, related: [], loading: true, error: '' });
+    Promise.all([getCompany(slug), getCompanyReviews(slug)])
+      .then(([companyRecord, reviewRecords]) => {
+        if (!active) return;
+        const matched = reviewRecords.find(record => String(record.id) === String(reviewId));
+        if (!matched) {
+          setDetail({ company: mapCompanyRecord(companyRecord), review: null, related: [], loading: false, error: '' });
+          return;
+        }
+        const currentReview = mapReviewRecord(matched);
+        const related = reviewRecords.filter(record => String(record.id) !== String(reviewId)).slice(0, 3).map(mapReviewRecord);
+        setDetail({ company: mapCompanyRecord(companyRecord), review: currentReview, related, loading: false, error: '' });
+      })
+      .catch(error => {
+        if (active) setDetail({ company: null, review: null, related: [], loading: false, error: error.message || 'Review details could not be loaded.' });
+      });
+    return () => { active = false; };
+  }, [slug, reviewId]);
+
+  useEffect(() => {
+    setActiveMedia(0);
+    setReportOpen(false);
+    setReportPrepared(false);
+    setShareOpen(false);
+    setMediaOpen(false);
+    try {
+      setVotedHelpful(window.localStorage.getItem(helpfulStorageKey) === 'true');
+    } catch {
+      setVotedHelpful(false);
+    }
+  }, [helpfulStorageKey]);
+
+  function toggleHelpful() {
+    const next = !votedHelpful;
+    setVotedHelpful(next);
+    try {
+      if (next) window.localStorage.setItem(helpfulStorageKey, 'true');
+      else window.localStorage.removeItem(helpfulStorageKey);
+    } catch {
+      // Keep the vote usable for this page view when browser storage is unavailable.
+    }
+  }
+
+  async function shareReview() {
+    setShareError('');
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: review.title || `Review of ${company.name}`, url: shareUrl });
+        return;
+      } catch (error) {
+        if (error?.name === 'AbortError') return;
+        setShareError('Sharing is unavailable here. You can copy the review link instead.');
+      }
+    }
+    setShareOpen(true);
+  }
+
+  async function copyReviewLink() {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareError('Review link copied.');
+    } catch {
+      setShareError('Copy is unavailable here. Select and copy the link above.');
+    }
+  }
+
+  function prepareReport(event) {
+    event.preventDefault();
+    if (!reportReason) return;
+    setReportPrepared(true);
+  }
+
+  const aspects = reviewAspectRatings(review?.aspect_ratings);
+  const hasAspectRating = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value)) && Number(value) >= 1 && Number(value) <= 5;
+  const aspectLabels = [
+    ['quality', 'Product or service quality'],
+    ['value', 'Value for money'],
+    ['delivery', 'Delivery reliability'],
+    ['support', 'Customer support'],
+    ['refund', 'Refund and return experience']
+  ];
+  const strengths = reviewTextList(review?.strengths);
+  const concerns = reviewTextList(review?.concerns);
+  const experienceDate = formatReviewDetailDate(review?.experience_date);
+  const publishedDate = formatReviewDetailDate(review?.created_at);
+  const mediaItem = media[activeMedia];
+
+  if (detail.loading) return <main className="page-main review-detail-page"><div className="container review-detail-state" role="status"><span className="material-symbols-outlined" aria-hidden="true">hourglass_top</span><h1>Loading review</h1><p>Fetching the customer experience and business profile.</p></div></main>;
+  if (detail.error) return <main className="page-main review-detail-page"><div className="container review-detail-state" role="alert"><span className="material-symbols-outlined" aria-hidden="true">error_outline</span><h1>Review details unavailable</h1><p>{detail.error}</p><Link className="btn primary" to={`/company/${slug}`}>Back to business profile</Link></div></main>;
+  if (!company || !review) return <main className="page-main review-detail-page"><div className="container review-detail-state" role="status"><span className="material-symbols-outlined" aria-hidden="true">rate_review</span><h1>Review not found</h1><p>This review may have been removed or is not part of this business profile.</p><Link className="btn primary" to={`/company/${slug}`}>View business profile</Link></div></main>;
+
+  return <main className="page-main review-detail-page">
+    <section className="review-detail-hero"><div className="container">
+      <nav className="breadcrumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span className="review-detail-chevron" aria-hidden="true">›</span><Link to={`/company/${company.slug}`}>{company.name}</Link><span className="review-detail-chevron" aria-hidden="true">›</span><b>Review details</b></nav>
+      <span className="review-detail-eyebrow">CUSTOMER EXPERIENCE</span>
+      <h1>{review.title || `A ${review.rating}-star experience`}</h1>
+      <div className="review-detail-heading-meta"><Stars rating={review.rating}/><b>{Number.isFinite(review.rating)?`${review.rating.toFixed(1)} out of 5`:'Rating not available'}</b><Link to="/trust#verification-labels">{review.verified?'Customer relationship verified':'Customer relationship not verified'}</Link></div>
+    </div></section>
+    <section className="section alt review-detail-section"><div className="container review-detail-layout">
+      <div className="review-detail-main">
+        <article className="card review-detail-story">
+          <div className="review-detail-author">
+            <div className="avatar" aria-hidden="true">{review.initials || 'AR'}</div>
+            <div><b>{review.name}</b><small>Customer reviewer</small></div>
+            <Link to="/trust#verification-labels" className={review.verified?'verified-chip':'unclaimed'}>{review.verified?'Customer relationship verified':'Not verified'}</Link>
+          </div>
+          <div className="review-detail-dates">
+            <div><span>Experience date</span><b>{experienceDate}</b></div>
+            <div><span>Published</span><b>{publishedDate}</b></div>
+            <div><span>Purchase channel</span><b>{review.purchase_channel || 'Not provided'}</b></div>
+          </div>
+          <div className="review-detail-copy"><p>{review.body || 'The reviewer did not add written details.'}</p></div>
+          {review.verified&&<p className="review-detail-explainer"><span className="material-symbols-outlined" aria-hidden="true">verified_user</span>Purchase verification supports a customer relationship. It does not confirm the accuracy of every statement in this review.</p>}
+          <div className="review-detail-actions">
+            <button type="button" className={votedHelpful?'active':''} onClick={toggleHelpful} aria-pressed={votedHelpful}><span className="material-symbols-outlined" aria-hidden="true">thumb_up</span>Helpful ({Math.max(0, Number(review.helpful_count) || 0) + (votedHelpful?1:0)})</button>
+            <button type="button" onClick={shareReview}><span className="material-symbols-outlined" aria-hidden="true">share</span>Share</button>
+            <button type="button" onClick={()=>{setReportOpen(true);setReportPrepared(false);setReportReason('');}}><span className="material-symbols-outlined" aria-hidden="true">flag</span>Report</button>
+          </div>
+          <p className="review-detail-local-note">Helpful votes and reports are local preview interactions; they are not sent to VERITY.</p>
+        </article>
+
+        <section className="card review-detail-card">
+          <div className="review-detail-section-heading"><div><span className="review-detail-eyebrow">EXPERIENCE BREAKDOWN</span><h2>Ratings by experience area</h2></div></div>
+          {aspectLabels.some(([key])=>hasAspectRating(aspects[key]))?<div className="review-aspect-list">{aspectLabels.filter(([key])=>hasAspectRating(aspects[key])).map(([key,label])=><div className="review-aspect-row" key={key}><span>{label}</span><div className="review-aspect-stars" aria-label={`${label}: ${aspects[key]} out of 5`}>{[1,2,3,4,5].map(star=><span key={star} className={star<=Number(aspects[key])?'filled':''} aria-hidden="true">★</span>)}</div><b>{Number(aspects[key]).toFixed(1)}</b></div>)}</div>:<p className="review-detail-empty">No category-specific ratings were provided for this review.</p>}
+        </section>
+
+        {(strengths.length>0||concerns.length>0)&&<section className="card review-detail-card">
+          <div className="review-detail-section-heading"><div><span className="review-detail-eyebrow">CUSTOMER-REPORTED</span><h2>Strengths and concerns</h2></div></div>
+          <div className="review-reported-grid">
+            {strengths.length>0&&<div className="review-reported-strengths"><h3>Strengths</h3><ul>{strengths.map((item,index)=><li key={`${item}-${index}`}>{item}</li>)}</ul></div>}
+            {concerns.length>0&&<div className="review-reported-concerns"><h3>Concerns</h3><ul>{concerns.map((item,index)=><li key={`${item}-${index}`}>{item}</li>)}</ul></div>}
+          </div>
+        </section>}
+
+        <section className="card review-detail-card review-media-card">
+          <div className="review-detail-section-heading"><div><span className="review-detail-eyebrow">SHARED BY THE CUSTOMER</span><h2>Photos and videos</h2></div></div>
+          {mediaItem?<div className="review-media-viewer">
+            <div className="review-media-stage">
+              {mediaItem.type==='video'?<video src={mediaItem.url} controls playsInline aria-label={mediaItem.alt || 'Customer-shared video'}/>:<button type="button" className="review-media-image-button" onClick={()=>setMediaOpen(true)} aria-label="Open customer photo"><img src={mediaItem.url} alt={mediaItem.alt || 'Customer-shared photo'} loading="lazy"/></button>}
+              {media.length>1&&<><button type="button" className="review-media-nav previous" aria-label="Previous media" onClick={()=>setActiveMedia(index=>(index-1+media.length)%media.length)}><span className="material-symbols-outlined" aria-hidden="true">chevron_left</span></button><button type="button" className="review-media-nav next" aria-label="Next media" onClick={()=>setActiveMedia(index=>(index+1)%media.length)}><span className="material-symbols-outlined" aria-hidden="true">chevron_right</span></button></>}
+            </div>
+            <p className="review-media-count">{activeMedia+1} of {media.length} customer-shared {media.length===1?'item':'items'}</p>
+          </div>:<p className="review-detail-empty">No customer photos or videos are attached to this review.</p>}
+          <p className="review-detail-privacy"><span className="material-symbols-outlined" aria-hidden="true">lock</span>Private invoices, receipts, and purchase documents are never displayed here.</p>
+        </section>
+
+        <section className="card review-detail-card review-timeline-card">
+          <div className="review-detail-section-heading"><div><span className="review-detail-eyebrow">LIVING REVIEW</span><h2>Experience over time</h2></div></div>
+          <ol className="review-timeline"><li><span className="review-timeline-dot"/><div><time>{publishedDate}</time><h3>Original review published</h3><p>{review.title || 'Customer experience'} · {review.rating} out of 5</p></div></li></ol>
+          <p className="review-detail-empty">No follow-up experiences or rating changes are available for this review.</p>
+        </section>
+
+        <section className="card review-detail-card review-response-card">
+          <div className="review-detail-section-heading"><div><span className="review-detail-eyebrow">BUSINESS RESPONSE</span><h2>Response and resolution</h2></div></div>
+          <p className="review-detail-empty">No official business response is recorded for this review. Issue-resolution details have not been provided.</p>
+        </section>
+
+        {detail.related.length>0&&<section className="review-related-section">
+          <div className="review-detail-section-heading"><div><span className="review-detail-eyebrow">MORE CUSTOMER EXPERIENCES</span><h2>Related reviews</h2></div><Link className="text-link" to={`/company/${company.slug}#company-reviews`}>View all reviews</Link></div>
+          <div className="review-related-list">{detail.related.map(item=><Link className="card review-related-item" key={item.id} to={`/company/${company.slug}/reviews/${encodeURIComponent(item.id)}`}><div><Stars rating={item.rating}/><b>{item.title || 'Customer experience'}</b><small>{item.name} · {item.date || 'Date not provided'}</small></div><span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span></Link>)}</div>
+        </section>}
+      </div>
+
+      <aside className="review-detail-sidebar">
+        <div className="card review-business-summary">
+          <span className="review-detail-eyebrow">BUSINESS PROFILE</span>
+          <div className="review-business-title"><CompanyMark company={company}/><div><h2>{company.name}</h2><p>{company.category}</p></div></div>
+          <div className="review-business-rating"><Stars rating={company.rating}/><b>{company.rating.toFixed(1)}</b><span>{company.reviews.toLocaleString()} reviews</span></div>
+          <Link className="btn" to={`/company/${company.slug}`}>View Business Profile</Link>
+          <Link className="text-link" to={`/write-a-review?company=${encodeURIComponent(company.slug)}`}>Write a review</Link>
+        </div>
+        <div className="card review-verification-summary">
+          <h2>About this review</h2>
+          <dl>
+            <div><dt>Purchase verification</dt><dd><Link to="/trust#verification-labels">{review.verified?'Relationship verified':'Not verified'}</Link></dd></div>
+            <div><dt>Evidence status</dt><dd>Not available publicly</dd></div>
+            <div><dt>Reviewer contributions</dt><dd>{review.reviewer_contribution_count!==null&&review.reviewer_contribution_count!==undefined&&Number.isFinite(Number(review.reviewer_contribution_count))?Number(review.reviewer_contribution_count).toLocaleString():'Not available'}</dd></div>
+          </dl>
+          <p>Purchase verification, when present, supports a customer relationship; it does not establish that every claim is accurate. Supporting purchase documents are not available in this public view.</p>
+          <p className="review-profile-unavailable">Reviewer profiles and public contribution histories are not available in this preview.</p>
+        </div>
+      </aside>
+    </div></section>
+
+    {shareOpen&&<div className="modal-backdrop" role="presentation" onMouseDown={()=>setShareOpen(false)}><div className="modal review-action-modal" role="dialog" aria-modal="true" aria-labelledby="share-review-title" onMouseDown={event=>event.stopPropagation()}>
+      <h2 id="share-review-title">Share this review</h2><p>Copy a link to this customer experience.</p><label htmlFor="review-share-url">Review link</label><input id="review-share-url" className="review-share-url" readOnly value={shareUrl} onFocus={event=>event.target.select()}/>{shareError&&<p className="review-action-status" role="status">{shareError}</p>}<div className="modal-actions"><button className="btn" type="button" onClick={()=>setShareOpen(false)}>Close</button><button className="btn primary" type="button" onClick={copyReviewLink}>Copy link</button></div>
+    </div></div>}
+
+    {reportOpen&&<div className="modal-backdrop" role="presentation" onMouseDown={()=>setReportOpen(false)}><div className="modal review-action-modal" role="dialog" aria-modal="true" aria-labelledby="report-review-title" onMouseDown={event=>event.stopPropagation()}>
+      {reportPrepared?<><h2 id="report-review-title">Report prepared</h2><p className="review-action-status" role="status">This report has not been sent. Reporting is not connected in this preview.</p><div className="modal-actions"><button className="btn primary" type="button" onClick={()=>setReportOpen(false)}>Done</button></div></>:<form onSubmit={prepareReport}><h2 id="report-review-title">Report this review</h2><p>Choose the concern that best describes the issue. This report stays in the current preview.</p><label htmlFor="review-report-reason">Reason</label><select id="review-report-reason" required value={reportReason} onChange={event=>setReportReason(event.target.value)}><option value="" disabled>Select a reason</option><option value="spam">Spam or advertising</option><option value="personal-information">Personal information</option><option value="harassment">Harassment or hate</option><option value="off-topic">Off-topic content</option><option value="other">Something else</option></select><div className="modal-actions"><button className="btn" type="button" onClick={()=>setReportOpen(false)}>Cancel</button><button className="btn primary" type="submit">Prepare report</button></div></form>}
+    </div></div>}
+
+    {mediaOpen&&mediaItem?.type==='image'&&<div className="modal-backdrop review-image-backdrop" role="presentation" onMouseDown={()=>setMediaOpen(false)}><div className="review-image-dialog" role="dialog" aria-modal="true" aria-label="Customer photo viewer" onMouseDown={event=>event.stopPropagation()}><button type="button" className="review-image-close" onClick={()=>setMediaOpen(false)} aria-label="Close photo viewer"><span className="material-symbols-outlined" aria-hidden="true">close</span></button><img src={mediaItem.url} alt={mediaItem.alt || 'Customer-shared photo'}/>{media.length>1&&<div className="review-image-controls"><button type="button" onClick={()=>setActiveMedia(index=>(index-1+media.length)%media.length)} aria-label="Previous photo"><span className="material-symbols-outlined" aria-hidden="true">chevron_left</span></button><span>{activeMedia+1} / {media.length}</span><button type="button" onClick={()=>setActiveMedia(index=>(index+1)%media.length)} aria-label="Next photo"><span className="material-symbols-outlined" aria-hidden="true">chevron_right</span></button></div>}</div></div>}
   </main>;
 }
 
@@ -783,7 +1047,7 @@ function BusinessPage() {
               </div>
               <div className="business-review-detail">
                 {businessReviews.loading?<p className="business-workspace-message" role="status">Loading review details…</p>:businessReviews.error?<p className="business-workspace-message error" role="alert">{businessReviews.error}</p>:activeBusinessReview?<article>
-                  <div className="business-review-detail-head"><div><span className="business-workspace-label">Customer experience</span><b>{activeBusinessReview.name}</b></div><span className={`business-review-status ${activeBusinessReview.verified?'verified':''}`}><span className="material-symbols-outlined" aria-hidden="true">{activeBusinessReview.verified?'verified':'info'}</span>{activeBusinessReview.verified?'Verified experience':'Unverified review'}</span></div>
+                  <div className="business-review-detail-head"><div><span className="business-workspace-label">Customer experience</span><b>{activeBusinessReview.name}</b></div><Link to="/trust#verification-labels" className={`business-review-status ${activeBusinessReview.verified?'verified':''}`}><span className="material-symbols-outlined" aria-hidden="true">{activeBusinessReview.verified?'verified':'info'}</span>{activeBusinessReview.verified?'Verified experience':'Unverified review'}</Link></div>
                   <Stars rating={activeBusinessReview.rating}/><h3>{activeBusinessReview.title}</h3><p>{activeBusinessReview.body}</p>
                   <div className="business-review-detail-footer"><span>{activeBusinessReview.product} experience · {activeBusinessReview.date}</span><span>Published publicly</span></div>
                 </article>:<div className="business-workspace-empty"><span className="material-symbols-outlined" aria-hidden="true">rate_review</span><h3>No published reviews yet</h3><p>When reviews are available, their public details will appear here.</p></div>}
@@ -826,9 +1090,9 @@ function BusinessPage() {
       <div className="container">
         <div className="business-trust-heading"><div><span className="business-section-kicker">The Verity trust charter</span><h2>The same rules apply to every business.</h2><p>Ratings are based on published customer experiences and stay independent from commercial decisions.</p></div><Link to="/about">Read about Verity<span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span></Link></div>
         <div className="business-trust-grid">
-          <article><span className="material-symbols-outlined" aria-hidden="true">block</span><h3>No pay-to-remove</h3><p>Businesses cannot pay to hide critical reviews. Content moderation follows the same published standards.</p></article>
-          <article><span className="material-symbols-outlined" aria-hidden="true">calculate</span><h3>One rating methodology</h3><p>Scores reflect reviews in the public record; business status does not change the calculation.</p></article>
-          <article><span className="material-symbols-outlined" aria-hidden="true">verified_user</span><h3>Verification is visible</h3><p>A verified experience badge appears only when the review record contains a verified status.</p></article>
+          <article><span className="material-symbols-outlined" aria-hidden="true">block</span><h3>No pay-to-remove</h3><p>VERITY’s stated policy is that businesses cannot pay to hide critical reviews. Moderation workflows are not connected in this preview.</p></article>
+          <article><span className="material-symbols-outlined" aria-hidden="true">calculate</span><h3>Ratings are transparent</h3><p>Profiles display the rating and count stored for each business. This version does not recalculate ratings from individual reviews or weight verified purchases.</p></article>
+          <article><span className="material-symbols-outlined" aria-hidden="true">verified_user</span><h3>Verification is visible</h3><p>Review labels reflect the status stored on the review; new API submissions are unverified. <Link to="/trust#verification-labels">See what the labels mean</Link>.</p></article>
         </div>
       </div>
     </section>
@@ -861,250 +1125,11 @@ function BusinessPage() {
           <details><summary>Can I claim my business profile?<span className="material-symbols-outlined" aria-hidden="true">expand_more</span></summary><p>Profile claiming is not available in Verity yet. You can view any current public listing in the company directory.</p></details>
           <details><summary>Can my company respond to a review?<span className="material-symbols-outlined" aria-hidden="true">expand_more</span></summary><p>Official business replies are not currently supported. Businesses cannot edit or remove customer-submitted reviews.</p></details>
           <details><summary>Are all reviews verified?<span className="material-symbols-outlined" aria-hidden="true">expand_more</span></summary><p>No. A review is marked verified only when its record has a verified experience status. The profile shows that status alongside each review.</p></details>
-          <details><summary>How is a company rating calculated?<span className="material-symbols-outlined" aria-hidden="true">expand_more</span></summary><p>Ratings are based on published reviews using Verity's time-weighted methodology. Businesses cannot pay to alter their score.</p></details>
+          <details><summary>How is a company rating calculated?<span className="material-symbols-outlined" aria-hidden="true">expand_more</span></summary><p>The public profile displays the rating and review count stored for that business. This version does not recalculate a score from individual reviews or weight verified purchases. <Link to="/trust#ratings">Read the Trust Centre explanation</Link>.</p></details>
         </div>
         <div className="business-bottom-cta"><div><h2>See what customers see.</h2><p>Explore real profiles, published reviews, and ratings in the public directory.</p></div><Link className="btn primary" to="/explore">Explore companies<span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span></Link></div>
       </div>
     </section>
-  </main>;
-}
-
-function ReviewPage() {
-  const [reviewParams]=useSearchParams();
-  const initialRating=Number(reviewParams.get('rating'));
-  const requestedCompanySlug=reviewParams.get('company')||'';
-  const [companyRecords,setCompanyRecords]=useState([]);
-  const [companyLoadError,setCompanyLoadError]=useState('');
-  const [companiesLoading,setCompaniesLoading]=useState(true);
-  const [rating,setRating]=useState(Number.isInteger(initialRating)&&initialRating>=1&&initialRating<=5?initialRating:0);
-  const [exp,setExp]=useState('Purchase');
-  const [selectedCompany,setSelectedCompany]=useState(null);
-  const [companyQuery,setCompanyQuery]=useState('');
-  const [companySuggestionsOpen,setCompanySuggestionsOpen]=useState(false);
-  const [aspects,setAspects]=useState([]);
-  const [date,setDate]=useState(new Date().toISOString().slice(0,10));
-  const [orderReference,setOrderReference]=useState('');
-  const [headline,setHeadline]=useState('');
-  const [body,setBody]=useState('');
-  const [error,setError]=useState('');
-  const [published,setPublished]=useState(false);
-  const companyInputRef=useRef(null);
-  const bodyInputRef=useRef(null);
-  const aspectOptions=['Delivery speed','Product quality','Customer support','Value for money','Returns & warranty'];
-  const companySuggestions=companyRecords.filter(item=>!companyQuery.trim()||`${item.name} ${item.domain}`.toLowerCase().includes(companyQuery.trim().toLowerCase())).slice(0,5);
-  const previewDate=date?new Date(`${date}T00:00:00`).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'Date not set';
-  const ratingTone=getRatingBand(rating);
-  useEffect(()=>{
-    let active=true;
-    setCompanyLoadError('');
-    setCompaniesLoading(true);
-    setSelectedCompany(null);
-    setCompanyQuery('');
-    getCompanies()
-      .then(records=>{
-        if(!active)return;
-        const realCompanies=records.map(mapCompanyRecord);
-        setCompanyRecords(realCompanies);
-        const initialCompany=realCompanies.find(company=>company.slug===requestedCompanySlug);
-        if(initialCompany){setSelectedCompany(initialCompany);setCompanyQuery(initialCompany.name);}
-      })
-      .catch(error=>{if(active)setCompanyLoadError(error.message);})
-      .finally(()=>{if(active)setCompaniesLoading(false);});
-    return ()=>{active=false;};
-  },[requestedCompanySlug]);
-  function chooseCompany(item) {
-    setSelectedCompany(item);
-    setCompanyQuery(item.name);
-    setCompanySuggestionsOpen(false);
-  }
-  function updateCompanyQuery(value) {
-    setCompanyQuery(value);
-    setSelectedCompany(companyRecords.find(item=>item.name.toLowerCase()===value.trim().toLowerCase()||item.domain.toLowerCase()===value.trim().toLowerCase())||null);
-    setCompanySuggestionsOpen(true);
-  }
-  function toggleAspect(aspect) {
-    setAspects(current=>current.includes(aspect)?current.filter(item=>item!==aspect):[...current,aspect]);
-  }
-  function addPrompt(prompt) {
-    setBody(current=>`${current.trimEnd()}${current.trim()?' ':''}${prompt}`);
-    bodyInputRef.current?.focus();
-  }
-  async function submit(e){
-    e.preventDefault();
-    if(!rating){setError('Please select a star rating from 1 to 5.');return;}
-    if(!headline.trim()){setError('Please enter a short headline for your review.');return;}
-    if(!body.trim()){setError('Please add details about your experience.');return;}
-    if(!selectedCompany){setError('Choose a company from the suggestions before publishing.');return;}
-    setError('');
-    try {
-      await publishReview({ companySlug:selectedCompany.slug, reviewerName:'Verity customer', rating, title:headline.trim(), body:body.trim(), experienceType:exp });
-      setPublished(true);
-    } catch (error) {
-      setError(error.message);
-    }
-  }
-  function writeAnotherReview() {
-    setPublished(false);
-    setRating(0);
-    setExp('Purchase');
-    setAspects([]);
-    setDate(new Date().toISOString().slice(0,10));
-    setOrderReference('');
-    setHeadline('');
-    setBody('');
-    setError('');
-  }
-  return <main className="review-page review-composer-page">
-    <div className="review-page-inner">
-      <header className="review-page-header">
-        <div className="review-page-heading">
-          <span className="review-page-eyebrow"><span className="material-symbols-outlined" aria-hidden="true">rate_review</span>Independent consumer review</span>
-          <h1>Share your experience</h1>
-          <p>Every review is published directly to the public record—companies cannot edit, hide, or pay to remove your feedback.</p>
-        </div>
-        <Link className="review-back-link" to={selectedCompany?`/company/${selectedCompany.slug}`:'/explore'}><span className="material-symbols-outlined" aria-hidden="true">arrow_back</span>{selectedCompany?'Back to company profile':'Back to companies'}</Link>
-      </header>
-
-      <div className="review-composer-grid">
-        <div className="review-composer-card">
-          {published ? <div className="review-success-card">
-            <span className="material-symbols-outlined" aria-hidden="true">check_circle</span>
-            <h2>Your review is published</h2>
-            <p>Thank you for sharing an independent review on Verity. It is now live on {selectedCompany?.name}&apos;s profile.</p>
-            <div><Link className="btn primary" to={selectedCompany?`/company/${selectedCompany.slug}`:'/explore'}>View company profile</Link><button type="button" className="btn" onClick={writeAnotherReview}>Write another review</button></div>
-          </div> : <form className="review-composer-form" onSubmit={submit} noValidate>
-            <section className="review-form-step">
-              <div className="review-step-heading"><label htmlFor="review-company-query">1. Which company are you reviewing?</label><span>Required</span></div>
-              <div className="review-company-picker" onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setCompanySuggestionsOpen(false);}}>
-                <div className="review-company-search"><span className="material-symbols-outlined search-icon" aria-hidden="true">search</span><input ref={companyInputRef} id="review-company-query" type="search" autoComplete="off" value={companyQuery} onFocus={()=>setCompanySuggestionsOpen(true)} onChange={event=>updateCompanyQuery(event.target.value)} placeholder="Search by company name or domain..."/></div>
-                {companySuggestionsOpen&&<div className="review-company-suggestions">
-                  {companySuggestions.length?companySuggestions.map(item=><button type="button" key={item.slug} onMouseDown={event=>event.preventDefault()} onClick={()=>chooseCompany(item)}>
-                    <CompanyMark company={item}/><span><b>{item.name}</b><small>{item.domain}</small></span>
-                  </button>):<p>{companiesLoading?'Loading listed companies…':companyLoadError?'Company directory unavailable.':companyRecords.length?'No matching company found.':'No companies are listed yet.'}</p>}
-                </div>}
-              </div>
-              {companyLoadError&&<p className="review-form-error" role="alert">{companyLoadError}</p>}
-              {selectedCompany&&<div className="selected-review-company">
-                <div className="selected-review-company-info"><CompanyMark company={selectedCompany}/><div>
-                  <div><b>{selectedCompany.name}</b>{selectedCompany.verified&&<span className="verified-chip"><span className="material-symbols-outlined" aria-hidden="true">verified</span>Verified</span>}</div>
-                  <small>{selectedCompany.domain} · {selectedCompany.category}</small>
-                  <div className="selected-review-company-rating"><Stars rating={selectedCompany.rating} size="micro"/><small>{selectedCompany.reviews.toLocaleString()} reviews</small></div>
-                </div></div>
-                <button type="button" onClick={()=>{setCompanyQuery('');setSelectedCompany(null);setCompanySuggestionsOpen(true);companyInputRef.current?.focus();}}>Switch</button>
-              </div>}
-              {companyRecords.length>0&&<div className="quick-company-picks"><span>Popular:</span>{companyRecords.slice(0,3).map(item=><button type="button" className={selectedCompany?.slug===item.slug?'active':''} key={item.slug} onClick={()=>chooseCompany(item)}>{item.name}</button>)}</div>}
-            </section>
-
-            <hr className="review-section-rule"/>
-
-            <section className="review-form-step">
-              <div className="review-step-heading"><b>2. Rate your overall experience</b><span className={rating?`rating-feedback ${ratingTone}`:'rating-feedback'}>{rating?`${rating} · ${['','Poor','Fair','Good','Great','Excellent'][rating]}`:'Select 1 to 5 stars'}</span></div>
-              <div className="review-rating-picker" role="radiogroup" aria-label="Star rating">
-                {[1,2,3,4,5].map(value=><button type="button" key={value} className={value<=rating?`selected rating-${ratingTone}`:''} onClick={()=>{setRating(value);setError('');}} aria-label={`${value} star${value===1?'':'s'}`} aria-checked={rating===value} role="radio">★</button>)}
-              </div>
-              <div className="review-aspect-picker"><span>What stood out? <small>(optional, pick any)</small></span><div>{aspectOptions.map(aspect=><button type="button" key={aspect} className={aspects.includes(aspect)?'active':''} onClick={()=>toggleAspect(aspect)} aria-pressed={aspects.includes(aspect)}>{aspect}</button>)}</div></div>
-            </section>
-
-            <hr className="review-section-rule"/>
-
-            <section className="review-form-step">
-              <b className="review-section-title">3. Tell other shoppers what happened</b>
-              <div className="experience-date-grid">
-                <div className="review-experience-picker"><span>Experience type</span><div>{['Purchase','Service','Booking','Subscription','Other'].map(type=><button type="button" key={type} className={exp===type?'active':''} onClick={()=>setExp(type)} aria-pressed={exp===type}>{type}</button>)}</div></div>
-                <label className="review-date-field">Date of experience<input type="date" value={date} onChange={event=>setDate(event.target.value)}/></label>
-              </div>
-              <label className="review-composer-label"><span>Review headline <small>{headline.length} / 90</small></span><input value={headline} maxLength={90} onChange={event=>setHeadline(event.target.value)} placeholder="Summarize your experience in one clear sentence"/></label>
-              <label className="review-composer-label"><span>Your review <small>{body.length} chars</small></span><textarea ref={bodyInputRef} value={body} onChange={event=>setBody(event.target.value)} rows={5} placeholder="What went well? Did they meet delivery or support expectations? Would you recommend them?"/></label>
-              <div className="review-writing-prompts"><span>Add detail:</span>
-                <button type="button" onClick={()=>addPrompt('Delivery arrived on schedule and packaging protected the item well.')}>+ Delivery &amp; packaging</button>
-                <button type="button" onClick={()=>addPrompt('Customer support responded quickly and resolved my question clearly.')}>+ Support response</button>
-                <button type="button" onClick={()=>addPrompt('Build quality matched the listing photos and pricing felt transparent.')}>+ Quality &amp; value</button>
-              </div>
-            </section>
-
-            <hr className="review-section-rule"/>
-
-            <section className="review-verification">
-              <div className="review-step-heading"><label htmlFor="review-order-reference">4. Order or booking reference <small>(optional)</small></label><span className="review-verification-status"><span className="material-symbols-outlined" aria-hidden="true">shield</span>Standard community review</span></div>
-              <input id="review-order-reference" value={orderReference} onChange={event=>setOrderReference(event.target.value)} placeholder="e.g. UN-482910"/>
-              <p>Order-reference verification isn’t enabled yet. This value stays in this form and is not submitted or shown publicly.</p>
-            </section>
-
-            {error&&<p className="review-form-error" role="alert">{error}</p>}
-            <div className="review-submit-row"><p>By publishing, you confirm this reflects your genuine experience.</p><button className="btn primary" type="submit">Publish review</button></div>
-          </form>}
-        </div>
-
-        <aside className="review-live-sidebar">
-          <div className="review-preview-card">
-            <div className="review-preview-heading"><span>Live preview</span><span className="review-preview-badge">Community review</span></div>
-            <div className="review-preview-company"><CompanyMark company={selectedCompany}/><div><b>{selectedCompany?.name||'Choose a company'}</b><small>{selectedCompany?.domain||'Company domain'}</small></div></div>
-            <div className="review-preview-rating"><Stars rating={rating} size="preview"/><time>{previewDate}</time></div>
-            <div className="review-preview-copy"><h2>{headline.trim()||'Your review headline will appear here'}</h2><p>{body.trim()||'Start typing your experience on the left to preview how other shoppers will read it on the company profile.'}</p></div>
-            <div className="review-preview-tags"><span>{exp}</span>{aspects.map(aspect=><span className="selected" key={aspect}>{aspect}</span>)}</div>
-            <div className="review-preview-attribution"><div><span>Y</span>You · Publicly visible</div><small>Just now</small></div>
-          </div>
-          <div className="review-protection-card">
-            <h2>How Verity protects your review</h2>
-            <div><span className="material-symbols-outlined" aria-hidden="true">lock</span><section><b>Zero company censorship</b><p>Businesses can post a public reply, never edit or delete your review.</p></section></div>
-            <div><span className="material-symbols-outlined" aria-hidden="true">verified_user</span><section><b>Private order verification</b><p>Order references are not submitted until verification is available.</p></section></div>
-            <div><span className="material-symbols-outlined" aria-hidden="true">fact_check</span><section><b>Genuine experiences only</b><p>Keep feedback factual and based on your own transaction or support interaction.</p></section></div>
-          </div>
-        </aside>
-      </div>
-    </div>
-  </main>;
-}
-
-function AuthHeader() {
-  return <header className="auth-header"><div className="container">
-    <Logo/>
-    <Link to="/" className="auth-home-link"><span className="material-symbols-outlined" aria-hidden="true">arrow_back</span>Back to homepage</Link>
-  </div></header>;
-}
-
-function AuthPage({ mode }) {
-  const [loading,setLoading]=useState(false);
-  const [error,setError]=useState('');
-  const [showPassword,setShowPassword]=useState(false);
-  const isSignup=mode==='signup', isForgot=mode==='forgot';
-  function submit(event){
-    event.preventDefault();
-    const data=new FormData(event.currentTarget);
-    const email=data.get('email');
-    if(!email||!email.includes('@')){setError('Enter a valid email address.');return;}
-    setError('');
-    setLoading(true);
-    setTimeout(()=>{
-      setLoading(false);
-      setError(isForgot?'Password reset is not configured yet; no email was sent.':'Account authentication is not configured yet.');
-    },700);
-  }
-  return <main className="auth-page">
-    <div className="auth-layout">
-      <section className="auth-card" aria-labelledby="auth-heading">
-        <div className="auth-card-heading">
-          <h1 id="auth-heading">{isForgot?'Reset your password':isSignup?'Create your Verity account':'Log in to Verity'}</h1>
-          <p>{isForgot?'Enter your account email to request password reset instructions.':isSignup?'Create an account to join the Verity community.':'Access your Verity account to continue.'}</p>
-        </div>
-        {isForgot&&<div className="auth-reset-note"><span className="material-symbols-outlined" aria-hidden="true">info</span><p>We’ll only send a reset email if an account exists for this address.</p></div>}
-        <form className="auth-form" onSubmit={submit}>
-          {isSignup&&<label className="auth-field">Full name<input name="name" autoComplete="name" required placeholder="Your name"/></label>}
-          <label className="auth-field">Email address<input name="email" type="email" autoComplete="email" required placeholder="you@example.com"/></label>
-          {!isForgot&&<div className="auth-password-field">
-            <div className="auth-field-heading"><label htmlFor="auth-password">Password</label>{!isSignup&&<Link to="/forgot-password">Forgot password?</Link>}</div>
-            <div className="auth-password-input"><input id="auth-password" name="password" type={showPassword?'text':'password'} autoComplete={isSignup?'new-password':'current-password'} minLength="6" required placeholder="Enter your password"/><button type="button" aria-label={showPassword?'Hide password':'Show password'} aria-pressed={showPassword} onClick={()=>setShowPassword(value=>!value)}><span className="material-symbols-outlined" aria-hidden="true">{showPassword?'visibility_off':'visibility'}</span></button></div>
-          </div>}
-          {error&&<p className="form-error" role="alert">{error}</p>}
-          <button className="btn primary auth-submit" type="submit" disabled={loading}>{loading?'Please wait…':isForgot?'Send reset link':isSignup?'Create account':'Log in'}</button>
-        </form>
-        {isForgot?<Link className="auth-back-link" to="/login">Back to log in</Link>:<div className="auth-mode-switch">{isSignup?<>Already have an account? <Link to="/login">Log in</Link></>:<>Don’t have an account? <Link to="/signup">Create an account</Link></>}</div>}
-      </section>
-      <div className="auth-footnote">
-        <p><span className="material-symbols-outlined" aria-hidden="true">help</span>Questions about your account? Visit the Help Centre.</p>
-        <div><Link to="/about">About Verity</Link><span aria-hidden="true">·</span><Link to="/help">Privacy &amp; help</Link></div>
-      </div>
-    </div>
   </main>;
 }
 
@@ -1272,28 +1297,44 @@ function AboutPage() {
 function InfoPage({ type }) {
   if(type==='about')return <AboutPage/>;
   const copy={
-    help:{title:'Help centre',text:'Find answers about publishing reviews, verification, reporting content, and keeping your account secure.'},
-    how:{title:'How it works',text:'Search for a company, compare published experiences, and share your own outcome with the community.'}
+    help:{title:'Help centre',text:'Find answers about publishing reviews, verification, reporting content, and keeping your account secure.'}
   };
   const c=copy[type];
   return <main className="info-page"><section className="info-hero"><div className="container"><span>VERITY</span><h1>{c.title}</h1><p>{c.text}</p></div></section><section className="section"><div className="container info-grid"><article className="card"><h2>For consumers</h2><p>Discover companies, compare ratings, read complete experiences, and submit an honest review.</p><Link className="text-link" to="/explore">Explore companies</Link></article><article className="card"><h2>For businesses</h2><p>View public company profiles and customer reviews. Claiming and official response tools are not available yet.</p><Link className="text-link" to="/for-businesses">Learn about business profiles</Link></article><article className="card"><h2>Trust and safety</h2><p>Verification badges, reporting tools, and clear review guidelines protect the integrity of published experiences.</p><Link className="text-link" to="/help">Read community guidelines</Link></article></div></section></main>;
 }
 
+function PolicyStatusPage({ type }) {
+  const title=type==='privacy'?'Privacy Policy':'Terms of Service';
+  return <main className="info-page"><section className="info-hero"><div className="container"><span>VERITY · POLICY DOCUMENT</span><h1>{title}</h1><p>This document is not available in the current frontend preview. Consumer registration and verification are not active, and no account data or messages are sent from these pages.</p><Link className="text-link" to="/signup">Return to account creation</Link></div></section></main>;
+}
+
 function App() {
   const location=useLocation();
-  const isAuthRoute=['/login','/signup','/forgot-password'].includes(location.pathname);
+  const isAuthRoute=['/login','/signup','/forgot-password','/reset-password'].includes(location.pathname);
   useEffect(()=>{
-    const titles={ '/check-website':'Website Trust Checker — VERITY', '/categories':'Explore categories — VERITY', '/businesses':'Discover businesses — VERITY','/compare':'Compare businesses — VERITY', '/':'VERITY — Know before you choose.','/explore':'Discover companies — VERITY','/for-businesses':'For businesses — VERITY','/write-a-review':'Write a review — VERITY','/login':'Log in — VERITY','/signup':'Sign up — VERITY','/forgot-password':'Reset password — VERITY','/about':'About — VERITY','/help':'Help centre — VERITY','/how-it-works':'How it works — VERITY'};
+    const titles={ '/check-website':'Website Trust Checker — VERITY', '/request-business':'Request to add a business — VERITY', '/categories':'Explore categories — VERITY', '/businesses':'Discover businesses — VERITY','/compare':'Business comparison — VERITY','/search':'Search results — VERITY', '/':'VERITY — Know before you choose.','/explore':'Discover companies — VERITY','/for-businesses':'For businesses — VERITY','/write-a-review':'Write a review — VERITY','/login':'Sign in — VERITY','/signup':'Create an account — VERITY','/forgot-password':'Reset password — VERITY','/reset-password':'Choose a new password — VERITY','/terms':'Terms of Service — VERITY','/privacy':'Privacy Policy — VERITY','/about':'About Us — VERITY','/help':'Help Centre — VERITY','/contact':'Contact Support — VERITY','/how-it-works':'How VERITY works — VERITY','/trust':'Trust & Transparency Centre — VERITY'};
     const category=categoryNodes.find(node=>'/categories/'+node.id===location.pathname);
-    document.title=category?`${category.name} businesses — VERITY`:location.pathname.startsWith('/categories/')?'Category not found — VERITY':titles[location.pathname]||'VERITY';
+    const isReviewDetail=/^\/company\/[^/]+\/reviews\/[^/]+$/.test(location.pathname);
+    const isReviewerProfile=/^\/reviewer\/[^/]+$/.test(location.pathname);
+    const isHelpArticle=/^\/help\/articles\/[^/]+$/.test(location.pathname);
+    document.title=isReviewerProfile?'Reviewer profile — VERITY':isReviewDetail?'Review details — VERITY':isHelpArticle?'Help article — VERITY':category?`${category.name} businesses — VERITY`:location.pathname.startsWith('/categories/')?'Category not found — VERITY':titles[location.pathname]||'VERITY';
   },[location.pathname]);
+  if(location.pathname==='/request-business')return <RequestBusinessPage/>;
+  if(location.pathname==='/about')return <React.Suspense fallback={<div role="status">Loading About VERITY…</div>}><AboutUsPage/></React.Suspense>;
+  if(location.pathname==='/help')return <React.Suspense fallback={<div className="hc-loading" role="status">Loading Help Centre…</div>}><HelpCentrePage/></React.Suspense>;
+  const helpArticle=location.pathname.match(/^\/help\/articles\/([^/]+)$/);
+  if(helpArticle)return <React.Suspense fallback={<div className="hc-loading" role="status">Loading help article…</div>}><HelpCentrePage destination={{kind:'article',slug:helpArticle[1]}}/></React.Suspense>;
+  if(location.pathname==='/contact')return <React.Suspense fallback={<div className="hc-loading" role="status">Loading Contact Support…</div>}><HelpCentrePage destination={{kind:'contact'}}/></React.Suspense>;
+  if(location.pathname==='/how-it-works')return <React.Suspense fallback={<div role="status">Loading How VERITY works…</div>}><HowItWorksPage/></React.Suspense>;
+  if(location.pathname==='/trust')return <React.Suspense fallback={<div role="status">Loading Trust &amp; Transparency Centre…</div>}><TrustCentrePage/></React.Suspense>;
   if(location.pathname==='/')return <Homepage/>;
   if(location.pathname==='/businesses')return <DiscoverBusinesses/>;
-  if(location.pathname==='/compare')return <React.Suspense fallback={<main className="verity-home db-page"><div className="v-container"><p role="status">Loading business comparison…</p></div></main>}><BusinessComparison/></React.Suspense>;
+  if(location.pathname==='/compare')return <BusinessComparison/>;
   if(location.pathname==='/categories')return <CategoriesPage/>;
+  if(location.pathname==='/search')return <SearchResults/>;
   if(location.pathname==='/check-website')return <React.Suspense fallback={<div role="status">Loading website checker…</div>}><WebsiteChecker/></React.Suspense>;
   if(location.pathname.startsWith('/categories/'))return <React.Suspense fallback={<div className="cd-loading" role="status" aria-live="polite">Loading category businesses…</div>}><Routes><Route path="/categories/:parent/:child?" element={<CategoryDetails/>}/><Route path="*" element={<CategoryDetails/>}/></Routes></React.Suspense>;
-  return <><ScrollTop/>{isAuthRoute?<AuthHeader/>:<Header/>}<Routes><Route path="/" element={<HomePage/>}/><Route path="/explore" element={<ExplorePage/>}/><Route path="/category/:slug" element={<CategoryPage/>}/><Route path="/company/:slug" element={<CompanyPage/>}/><Route path="/for-businesses" element={<BusinessPage/>}/><Route path="/write-a-review" element={<ReviewPage/>}/><Route path="/login" element={<AuthPage mode="login"/>}/><Route path="/signup" element={<AuthPage mode="signup"/>}/><Route path="/forgot-password" element={<AuthPage mode="forgot"/>}/><Route path="/about" element={<InfoPage type="about"/>}/><Route path="/help" element={<InfoPage type="help"/>}/><Route path="/how-it-works" element={<InfoPage type="how"/>}/><Route path="*" element={<InfoPage type="about"/>}/></Routes>{!isAuthRoute&&<Footer/>}</>;
+  return <><ScrollTop/>{!isAuthRoute&&<Header/>}<Routes><Route path="/" element={<HomePage/>}/><Route path="/explore" element={<ExplorePage/>}/><Route path="/category/:slug" element={<CategoryPage/>}/><Route path="/reviewer/:reviewerId" element={<PublicReviewerProfile/>}/><Route path="/company/:slug/reviews/:reviewId" element={<ReviewDetailPage/>}/><Route path="/company/:slug" element={<CompanyPage/>}/><Route path="/for-businesses" element={<BusinessPage/>}/><Route path="/write-a-review" element={<WriteReview/>}/><Route path="/login" element={<ConsumerAuth key="login" mode="login"/>}/><Route path="/signup" element={<ConsumerAuth key="signup" mode="signup"/>}/><Route path="/forgot-password" element={<ConsumerAuth key="forgot" mode="forgot"/>}/><Route path="/reset-password" element={<ConsumerAuth key="reset" mode="reset"/>}/><Route path="/terms" element={<PolicyStatusPage type="terms"/>}/><Route path="/privacy" element={<PolicyStatusPage type="privacy"/>}/><Route path="/about" element={<InfoPage type="about"/>}/><Route path="/help" element={<InfoPage type="help"/>}/><Route path="*" element={<InfoPage type="about"/>}/></Routes>{!isAuthRoute&&<Footer/>}</>;
 }
 
 createRoot(document.getElementById('root')).render(<BrowserRouter><BusinessComparisonProvider><App/></BusinessComparisonProvider></BrowserRouter>);

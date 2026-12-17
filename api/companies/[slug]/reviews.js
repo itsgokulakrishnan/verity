@@ -7,7 +7,8 @@ export default async function handler(request, response) {
     const sql = getDatabase();
     const reviews = await sql`
       SELECT r.id, r.reviewer_name, r.rating, r.title, r.body, r.experience_type,
-             r.verification_status, r.helpful_count, r.created_at
+             r.verification_status, r.helpful_count, r.created_at, r.experience_date,
+             r.purchase_channel, r.aspect_ratings, r.strengths, r.concerns
       FROM reviews r
       JOIN companies c ON c.slug = r.company_slug
       WHERE r.company_slug = ${request.query.slug} AND c.is_sample = FALSE

@@ -1,0 +1,115 @@
+.rb-page{min-height:100vh;background:#f8faf8}
+.rb-main{padding-bottom:54px}
+.rb-breadcrumb{display:flex;align-items:center;gap:8px;padding-top:22px;color:#718075;font-size:11px}
+.rb-breadcrumb a{color:inherit}
+.rb-breadcrumb svg{color:#93a096}
+.rb-intro{max-width:760px;padding:31px 0 23px}
+.rb-intro .v-eyebrow{margin-bottom:10px}
+.rb-intro h1{margin:0;font-size:clamp(34px,4vw,46px);line-height:1.16;letter-spacing:-1.6px;font-weight:600}
+.rb-intro>p:not(.v-eyebrow){max-width:640px;margin:12px 0 0;color:#58685d;font-size:14px;line-height:1.7}
+.rb-intro .rb-process{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border:1px solid #dfe9df;border-radius:6px;background:#fff;color:#5d6e61;font-size:11px;line-height:1.6}
+.rb-process svg{flex:none;margin-top:1px;color:#047857}
+.rb-layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(230px,.8fr);gap:18px;align-items:start}
+.rb-form-panel,.rb-guidance{border:1px solid #dfe6df;border-radius:9px;background:#fff}
+.rb-form-panel{padding:22px}
+.rb-panel-heading{display:flex;align-items:center;gap:11px;padding-bottom:17px;border-bottom:1px solid #e8ede8}
+.rb-heading-icon{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:8px;background:#edf6ef;color:#047857}
+.rb-panel-heading h2{margin:0;font-size:17px;font-weight:650;letter-spacing:-.3px}
+.rb-panel-heading p{margin:3px 0 0;color:#718075;font-size:11px}
+.rb-panel-heading h2:focus{outline:2px solid #047857;outline-offset:5px}
+.rb-form{display:flex;flex-direction:column;gap:19px;padding-top:17px}
+.rb-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.rb-field{display:flex;min-width:0;flex-direction:column;gap:6px;color:#34453a;font-size:11px;font-weight:650}
+.rb-field.rb-full{grid-column:1/-1}
+.rb-required,.rb-optional{margin-left:5px;color:#79867b;font-size:9px;font-weight:400}
+.rb-field input,.rb-field select,.rb-field textarea,.rb-modal select{width:100%;min-width:0;min-height:41px;padding:9px 11px;border:1px solid #d7e1d8;border-radius:6px;background:#fff;color:#24382c;font:inherit;font-weight:400;font-size:12px}
+.rb-field input::placeholder,.rb-field textarea::placeholder{color:#9aa49b}
+.rb-field input:focus,.rb-field select:focus,.rb-field textarea:focus,.rb-modal select:focus{outline:2px solid #047857;outline-offset:2px;border-color:#047857}
+.rb-field input[aria-invalid=true]{border-color:#b42318}
+.rb-input-wrap{position:relative;display:flex;align-items:center}
+.rb-input-wrap>svg{position:absolute;left:11px;color:#718075}
+.rb-input-wrap input{padding-left:36px}
+.rb-field select:disabled{background:#f5f7f5;color:#939d95;cursor:not-allowed}
+.rb-business-type,.rb-location{min-width:0;margin:0;padding:14px 0 0;border:0;border-top:1px solid #e8ede8}
+.rb-business-type legend,.rb-location legend{display:flex;align-items:center;gap:6px;padding:0 0 10px;color:#34453a;font-size:11px;font-weight:650}
+.rb-business-type>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.rb-business-type label{display:flex;align-items:center;gap:8px;min-height:42px;padding:9px 10px;border:1px solid #dfe6df;border-radius:6px;color:#526257;font-size:11px;cursor:pointer}
+.rb-business-type label.selected{border-color:#78a98a;background:#f1f8f2;color:#17633f}
+.rb-business-type label input{position:absolute;opacity:0;width:1px;height:1px}
+.rb-business-type label:focus-within{outline:2px solid #047857;outline-offset:2px}
+.rb-location legend svg{color:#047857}
+.rb-location .rb-form-grid{padding-top:2px}
+.rb-details textarea{min-height:86px;resize:vertical;line-height:1.55}
+.rb-details>small{align-self:flex-end;color:#879188;font-size:9px;font-weight:400}
+.rb-form-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:14px;border-top:1px solid #e8ede8}
+.rb-form-footer>p{max-width:330px;margin:0;color:#718075;font-size:10px;line-height:1.6}
+.rb-form-footer .v-button{min-height:43px}
+.rb-existing-match,.rb-suggestions,.rb-pending-notice,.rb-storage-notice,.rb-submit-notice{margin-top:15px;padding:13px;border:1px solid #dfe8df;border-radius:7px;background:#f8fbf8}
+.rb-existing-match{border-color:#b9d8c2;background:#f2f9f3}
+.rb-match-heading{display:flex;align-items:flex-start;gap:9px;color:#145c3d}
+.rb-match-heading>svg{flex:none;margin-top:1px}
+.rb-match-heading b,.rb-match-heading span{display:block}
+.rb-match-heading b{font-size:12px}
+.rb-match-heading span{margin-top:3px;color:#5c705f;font-size:10px;line-height:1.55}
+.rb-match-business{display:flex;align-items:center;gap:9px;margin:12px 0 10px;padding:10px;border:1px solid #dce8dd;border-radius:6px;background:white}
+.rb-match-mark{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:7px;background:#e8f1e8;color:#315c41;font-size:10px;font-weight:750}
+.rb-match-business>div>b,.rb-match-business>div>small{display:block}
+.rb-match-business>div>b{font-size:11px}
+.rb-match-business>div>small{margin-top:3px;color:#718075;font-size:9px}
+.rb-match-action{display:inline-flex;align-items:center;gap:6px;color:#047857;font-size:10px;font-weight:700}
+.rb-suggestions>div{display:flex;align-items:center;gap:7px;color:#315b41}
+.rb-suggestions>div>span{margin-left:auto;color:#7a877c;font-size:9px}
+.rb-suggestions>div>b{font-size:10px}
+.rb-suggestions>article{display:flex;align-items:center;gap:9px;padding-top:10px;margin-top:10px;border-top:1px solid #e6ece6}
+.rb-suggestions>article>span:nth-child(2){min-width:0;flex:1}
+.rb-suggestions>article b,.rb-suggestions>article small{display:block}
+.rb-suggestions>article b{font-size:10px}
+.rb-suggestions>article small{margin-top:3px;color:#718075;font-size:9px}
+.rb-suggestions>article button{padding:5px 8px;border:1px solid #d5e2d7;border-radius:5px;color:#17633f;font-size:9px;white-space:nowrap}
+.rb-pending-notice{display:flex;align-items:flex-start;gap:9px;border-color:#eadbb8;background:#fffcf3;color:#7b5b20}
+.rb-pending-notice>svg{flex:none}
+.rb-pending-notice b,.rb-pending-notice small{display:block}
+.rb-pending-notice b{font-size:11px}
+.rb-pending-notice small{margin-top:3px;font-size:10px;line-height:1.6;color:#776b52}
+.rb-storage-notice{color:#77561d;font-size:10px;line-height:1.6;background:#fffcf3}
+.rb-submit-notice{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:10px;line-height:1.6}
+.rb-submit-notice.rb-submit-saved{border-color:#b9d8c2;background:#f2f9f3;color:#315b41}
+.rb-submit-notice.rb-submit-error{border-color:#e6c2bf;background:#fff8f7;color:#9b2c24}
+.rb-submit-notice.rb-submit-pending{border-color:#eadbb8;background:#fffcf3;color:#7b5b20}
+.rb-submit-notice.rb-submit-existing{border-color:#b9d8c2;background:#f2f9f3;color:#315b41}
+.rb-submit-notice button{display:inline-flex;align-items:center;gap:5px;color:#047857;font-size:10px;font-weight:700;white-space:nowrap}
+.rb-guidance{display:flex;flex-direction:column;gap:0;padding:0 18px}
+.rb-guidance>section{padding:18px 0;border-bottom:1px solid #e8ede8}
+.rb-guidance>section:last-child{border-bottom:0}
+.rb-guidance-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:7px;background:#edf6ef;color:#047857}
+.rb-guidance h2{margin:10px 0 5px;font-size:13px;letter-spacing:-.2px}
+.rb-guidance p{margin:0;color:#6b796e;font-size:10px;line-height:1.7}
+.rb-guidance .rb-preview-disclosure b{font-size:10px}
+.rb-guidance .rb-preview-disclosure p{margin-top:4px}
+.rb-modal::backdrop{background:#142c2080}
+.rb-page :focus-visible{outline:2px solid #047857;outline-offset:3px}
+
+@media(max-width:850px){
+  .rb-layout{grid-template-columns:minmax(0,1fr)}
+  .rb-guidance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px;padding:0}
+  .rb-guidance>section{padding:15px;border:1px solid #dfe6df;border-radius:8px;background:#fff}
+}
+@media(max-width:600px){
+  .rb-main{padding-bottom:34px}
+  .rb-breadcrumb{padding-top:17px}
+  .rb-intro{padding:24px 0 17px}
+  .rb-intro h1{font-size:33px;letter-spacing:-1px}
+  .rb-intro>p:not(.v-eyebrow){font-size:12px}
+  .rb-form-panel{padding:15px}
+  .rb-form-grid{grid-template-columns:minmax(0,1fr);gap:11px}
+  .rb-field.rb-full{grid-column:auto}
+  .rb-business-type>div{grid-template-columns:1fr}
+  .rb-business-type label{min-height:42px}
+  .rb-form-footer{align-items:stretch;flex-direction:column}
+  .rb-form-footer .v-button{width:100%}
+  .rb-guidance{grid-template-columns:minmax(0,1fr);gap:8px}
+  .rb-guidance>section{padding:13px}
+  .rb-suggestions>div{flex-wrap:wrap}
+  .rb-suggestions>div>span{width:100%;margin-left:23px}
+  .rb-submit-notice{align-items:flex-start;flex-direction:column}
+}
