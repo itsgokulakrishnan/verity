@@ -10,6 +10,9 @@ export async function searchCompanies(options = {}) {
     if (value !== undefined && value !== null && value !== '') query.set(key, String(value));
   }
   const response = await fetch(`/api/search?${query}`);
+  if (!response.headers.get('content-type')?.includes('application/json')) {
+    throw new Error('The business directory API returned an unexpected response.');
+  }
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || 'Unable to search companies.');
   return result;

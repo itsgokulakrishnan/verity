@@ -2,6 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import './styles.css';
+import Homepage from './home/HomePage';
+import DiscoverBusinesses from './home/discover/DiscoverBusinesses';
+import {BusinessComparisonProvider} from './home/discover/BusinessComparisonContext';
+import CategoriesPage from './home/categories/CategoriesPage';
+import {categoryNodes} from './home/categories/data';
+const WebsiteChecker = React.lazy(() => import('./home/website/WebsiteChecker'));
+const BusinessComparison = React.lazy(() => import('./home/discover/BusinessComparison'));
+const CategoryDetails = React.lazy(() => import('./home/categories/CategoryDetails'));
 import { getCompanies, getCompany, getCompanyReviews, getRecentReviews, publishReview, searchCompanies } from './api.js';
 import { parseDiscoveryQuery } from '../lib/discovery.js';
 
@@ -13,7 +21,7 @@ const categories = [
 
 function Logo() {
   return <Link to="/" className="brand" aria-label="Verity home">
-    <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#1D4ED8"/><path d="M8.5 14.3L12.1 17.9L19.5 10.1" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true"><rect width="28" height="28" rx="6" fill="#047857"/><path d="M7.5 8.5L13.2 20.5H15.2L21.5 7.5H18.4L14.2 16.5L10.6 8.5H7.5Z" fill="#fff"/><path d="M18.4 7.5H21.5L20 10.6L18.4 7.5Z" fill="#A7F3D0"/></svg>
     <span>VERITY</span>
   </Link>;
 }
@@ -82,6 +90,7 @@ function mapReviewRecord(record) {
   const createdAt = new Date(record.created_at);
   return {
     ...record,
+    rating: Number(record.rating),
     name: reviewer,
     initials: reviewer.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase(),
     company: record.company_name,
@@ -160,12 +169,12 @@ function Header() {
             </div>}
           </div>
           <Link to="/how-it-works">How it works</Link>
-          <Link to="/about#business">For businesses</Link>
+          <Link to="/for-businesses">For businesses</Link>
         </nav>
       </div>
       <div className="stitch-header-actions">
         <form className="stitch-header-search" onSubmit={submitSearch}>
-          <span className="material-symbols-outlined" aria-hidden="true">search</span>
+          <span className="material-symbols-outlined search-icon" aria-hidden="true">search</span>
           <input value={searchQuery} onFocus={() => setSearchFocused(true)} onBlur={() => window.setTimeout(() => setSearchFocused(false), 120)} onChange={event => setSearchQuery(event.target.value)} aria-label={`Search ${searchScope.toLowerCase()}`} placeholder={`Search ${searchScope.toLowerCase()}...`}/>
           <span className="stitch-search-divider" aria-hidden="true"/>
           <div className="stitch-dropdown">
@@ -187,7 +196,7 @@ function Header() {
     </div>
     {mobileOpen && <div className="stitch-mobile-menu">
       <form className="stitch-mobile-search" onSubmit={submitSearch}>
-        <span className="material-symbols-outlined" aria-hidden="true">search</span>
+        <span className="material-symbols-outlined search-icon" aria-hidden="true">search</span>
         <input value={searchQuery} onFocus={() => setSearchFocused(true)} onBlur={() => window.setTimeout(() => setSearchFocused(false), 120)} onChange={event => setSearchQuery(event.target.value)} aria-label={`Search ${searchScope.toLowerCase()}`} placeholder={`Search ${searchScope.toLowerCase()}...`}/>
         <button type="submit" aria-label="Search"><span className="material-symbols-outlined">arrow_forward</span></button>
         {searchFocused&&<SearchSuggestions {...suggestions}/>}
@@ -196,7 +205,7 @@ function Header() {
         <Link to="/explore">Explore companies</Link>
         <Link to="/category/home-living">Categories</Link>
         <Link to="/how-it-works">How it works</Link>
-        <Link to="/about#business">For businesses</Link>
+        <Link to="/for-businesses">For businesses</Link>
       </nav>
       <div className="stitch-mobile-auth">
         <Link className="stitch-mobile-login" to="/login">Log in</Link>
@@ -211,12 +220,12 @@ function Footer() {
     <div className="container">
       <div className="footer-grid">
         <div className="footer-brand">
-          <Link className="brand" to="/" aria-label="Verity home"><span className="brand-mark">✓</span><span>VERITY</span></Link>
+          <Logo/>
           <p>Independent reviews for more confident decisions.</p>
           <div className="footer-status"><span></span>Independent & consumer-led</div>
         </div>
         <nav className="footer-column" aria-label="Platform links"><b>Platform</b><Link to="/explore">Explore companies</Link><Link to="/category/home-living">Categories</Link><Link to="/write-a-review">Write a review</Link><Link to="/how-it-works">How it works</Link></nav>
-        <nav className="footer-column" aria-label="Company links"><b>Company</b><Link to="/about">About Verity</Link><Link to="/help">Help centre</Link><Link to="/about#business">Business solutions</Link><Link to="/help">Trust and safety</Link></nav>
+        <nav className="footer-column" aria-label="Company links"><b>Company</b><Link to="/about">About Verity</Link><Link to="/help">Help centre</Link><Link to="/for-businesses">Business solutions</Link><Link to="/help">Trust and safety</Link></nav>
         <nav className="footer-column" aria-label="Legal links"><b>Legal</b><Link to="/help">Community guidelines</Link><Link to="/help">Privacy policy</Link><Link to="/help">Terms and conditions</Link></nav>
       </div>
       <div className="footer-bottom">
@@ -300,7 +309,7 @@ function HomePage() {
         <p>Discover companies, read real customer outcomes, and compare verified ratings before you buy.</p>
         <div className="hero-search-wrap">
           <form className="hero-search" onSubmit={submit}>
-            <div className="search-field"><span className="material-symbols-outlined">search</span><input value={query} onFocus={()=>setSearchFocused(true)} onBlur={()=>window.setTimeout(()=>setSearchFocused(false),120)} onChange={e=>setQuery(e.target.value)} placeholder="Search companies, categories, or locations..." aria-label="Search companies, categories, or locations"/></div>
+            <div className="search-field"><span className="material-symbols-outlined search-icon" aria-hidden="true">search</span><input value={query} onFocus={()=>setSearchFocused(true)} onBlur={()=>window.setTimeout(()=>setSearchFocused(false),120)} onChange={e=>setQuery(e.target.value)} placeholder="Search companies, categories, or locations..." aria-label="Search companies, categories, or locations"/></div>
             <button className="btn primary" type="submit">Search</button>
           </form>
           {searchFocused&&<SearchSuggestions {...suggestionState}/>}
@@ -362,13 +371,13 @@ function HomePage() {
         <div className="audit-note"><span className="material-symbols-outlined">info</span><p>This panel explains the review process; it does not represent a live audit or guarantee that a review is verified.</p></div>
       </div>
     </div></section>
-    <section className="section cta-section"><div className="container cta-grid"><div className="cta blue"><h2>Share your customer experience</h2><p>One honest review can help thousands of consumers choose confidently.</p><Link className="btn white" to="/write-a-review">Write a review</Link></div><div className="cta pale"><h2>Build trust through transparency.</h2><p>Monitor customer feedback and respond to published reviews.</p><Link className="btn primary" to="/about#business">For businesses</Link></div></div></section>
+    <section className="section cta-section"><div className="container cta-grid"><div className="cta blue"><h2>Share your customer experience</h2><p>One honest review can help thousands of consumers choose confidently.</p><Link className="btn white" to="/write-a-review">Write a review</Link></div><div className="cta pale"><h2>Build trust through transparency.</h2><p>See how public company profiles and customer reviews appear on Verity.</p><Link className="btn primary" to="/for-businesses">For businesses</Link></div></div></section>
   </>;
 }
 
 function CompanyCard({ company }) {
   return <Link to={`/company/${company.slug}`} className="company-card-home">
-    <div className="card-top"><div className="card-company"><CompanyMark company={company}/><div><h3>{company.name}</h3><p>{company.category}</p></div></div>{company.claimed && <span className="verified-chip"><span className="material-symbols-outlined">verified</span>Verified</span>}</div>
+    <div className="card-top"><div className="card-company"><CompanyMark company={company}/><div><h3>{company.name}</h3><p>{company.category}</p></div></div>{company.claimed && <span className="verified-chip"><span className="material-symbols-outlined">domain_verification</span>Claimed</span>}</div>
     <div className="card-bottom"><Stars rating={company.rating}/><span>{company.reviews.toLocaleString()} reviews</span></div>
   </Link>;
 }
@@ -439,7 +448,7 @@ function ExplorePage() {
       <p>Compare verified ratings, review distributions, and business response rates.</p>
       <div className="discovery-search-wrap">
         <form className="discover-search" onSubmit={search}>
-          <div className="search-field"><span className="material-symbols-outlined" aria-hidden="true">search</span><input value={draftQuery} onFocus={()=>setSearchFocused(true)} onBlur={()=>window.setTimeout(()=>setSearchFocused(false),120)} onChange={event=>setDraftQuery(event.target.value)} placeholder="Search businesses, industries, or locations..." aria-label="Search companies, categories, or locations"/></div>
+          <div className="search-field"><span className="material-symbols-outlined search-icon" aria-hidden="true">search</span><input value={draftQuery} onFocus={()=>setSearchFocused(true)} onBlur={()=>window.setTimeout(()=>setSearchFocused(false),120)} onChange={event=>setDraftQuery(event.target.value)} placeholder="Search businesses, industries, or locations..." aria-label="Search companies, categories, or locations"/></div>
           <button className="btn primary" type="submit">Search</button>
         </form>
         {searchFocused&&<SearchSuggestions {...suggestions}/>}
@@ -507,7 +516,7 @@ function CategoryPage() {
     if(query.trim())params.set('q',query.trim());
     navigate(`/explore?${params}`);
   }
-  return <main className="page-main"><section className="page-search"><div className="container"><nav className="breadcrumb"><Link to="/">Home</Link><span className="material-symbols-outlined" aria-hidden="true">chevron_right</span><b>{name}</b></nav><h1>{name}</h1><p>Explore customer experiences and compare companies in this category.</p><form className="discover-search" onSubmit={submitSearch}><div className="search-field"><span className="material-symbols-outlined">search</span><input value={query} onChange={event=>setQuery(event.target.value)} placeholder={`Search within ${name}...`} aria-label={`Search within ${name}`}/></div><button className="btn primary" type="submit">Search</button></form></div></section><section className="section alt"><div className="container"><div className="section-heading"><h2>Popular businesses</h2></div>{error?<div className="empty-state" role="alert">{error}</div>:loading?<div className="empty-state" role="status">Loading listed companies…</div>:records.length?<div className="company-grid">{records.map(company=><CompanyCard key={company.slug} company={company}/>)}</div>:<div className="empty-state">No companies are listed in this category yet.</div>}</div></section></main>;
+  return <main className="page-main"><section className="page-search"><div className="container"><nav className="breadcrumb"><Link to="/">Home</Link><span className="material-symbols-outlined" aria-hidden="true">chevron_right</span><b>{name}</b></nav><h1>{name}</h1><p>Explore customer experiences and compare companies in this category.</p><form className="discover-search" onSubmit={submitSearch}><div className="search-field"><span className="material-symbols-outlined search-icon" aria-hidden="true">search</span><input value={query} onChange={event=>setQuery(event.target.value)} placeholder={`Search within ${name}...`} aria-label={`Search within ${name}`}/></div><button className="btn primary" type="submit">Search</button></form></div></section><section className="section alt"><div className="container"><div className="section-heading"><h2>Popular businesses</h2></div>{error?<div className="empty-state" role="alert">{error}</div>:loading?<div className="empty-state" role="status">Loading listed companies…</div>:records.length?<div className="company-grid">{records.map(company=><CompanyCard key={company.slug} company={company}/>)}</div>:<div className="empty-state">No companies are listed in this category yet.</div>}</div></section></main>;
 }
 
 function CompanyPage() {
@@ -594,7 +603,7 @@ function CompanyPage() {
         <div className="review-toolbar">
           <div className="review-tabs" role="tablist" aria-label="Filter customer reviews">{[['all','All reviews'],['verified','Verified experiences'],['positive','Positive (4–5★)'],['critical','Critical (1–3★)']].map(([id,label])=><button type="button" role="tab" aria-selected={filter===id} key={id} className={filter===id?'active':''} onClick={()=>setFilter(id)}>{label}</button>)}</div>
           <div className="review-search-sort">
-            <div className="search-field"><span className="material-symbols-outlined" aria-hidden="true">search</span><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search reviews (e.g. delivery, oak, warranty)..." aria-label="Search reviews"/></div>
+            <div className="search-field"><span className="material-symbols-outlined search-icon" aria-hidden="true">search</span><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search reviews (e.g. delivery, oak, warranty)..." aria-label="Search reviews"/></div>
             <select value={sort} onChange={event=>setSort(event.target.value)} aria-label="Sort reviews"><option value="recent">Most recent</option><option value="helpful">Most helpful</option></select>
           </div>
           <div className="review-meta-toolbar">
@@ -633,6 +642,230 @@ function CompanyPage() {
       </aside>
     </div></section>
     {report&&<div className="modal-backdrop" role="presentation" onMouseDown={()=>setReport(null)}><div className="modal" role="dialog" aria-modal="true" onMouseDown={event=>event.stopPropagation()}><h2>Report this review</h2><p>Tell us why this review may violate the community guidelines.</p><select defaultValue=""><option value="" disabled>Select a reason</option><option>Spam or advertising</option><option>Off-topic</option><option>Personal information</option><option>Harassment</option></select><div className="modal-actions"><button className="btn" onClick={()=>setReport(null)}>Cancel</button><button className="btn primary" onClick={()=>setReport(null)}>Submit report</button></div></div></div>}
+  </main>;
+}
+
+function BusinessPage() {
+  const [query, setQuery] = useState('');
+  const [lookup, setLookup] = useState({ companies: [], loading: true, searched: false, error: '' });
+  const lookupRequest = useRef(0);
+  const [workspaceTab, setWorkspaceTab] = useState('reviews');
+  const [businessReviews, setBusinessReviews] = useState({ items: [], loading: false, error: '' });
+  const [activeReviewId, setActiveReviewId] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    const request = ++lookupRequest.current;
+    searchCompanies({ scope: 'businesses', sort: 'most', limit: 1 })
+      .then(result => {
+        if (active && request === lookupRequest.current) {
+          setLookup({ companies: result.companies.map(mapCompanyRecord), loading: false, searched: false, error: '' });
+        }
+      })
+      .catch(error => {
+        if (active && request === lookupRequest.current) {
+          setLookup({ companies: [], loading: false, searched: false, error: error.message });
+        }
+      });
+    return () => { active = false; };
+  }, []);
+
+  const featuredCompany = lookup.companies[0];
+  useEffect(() => {
+    if (!featuredCompany) {
+      setBusinessReviews({ items: [], loading: false, error: '' });
+      setActiveReviewId('');
+      return undefined;
+    }
+    let active = true;
+    setBusinessReviews({ items: [], loading: true, error: '' });
+    setActiveReviewId('');
+    getCompanyReviews(featuredCompany.slug)
+      .then(records => {
+        if (active) setBusinessReviews({ items: records.map(mapReviewRecord), loading: false, error: '' });
+      })
+      .catch(error => {
+        if (active) setBusinessReviews({ items: [], loading: false, error: error.message });
+      });
+    return () => { active = false; };
+  }, [featuredCompany?.slug]);
+
+  async function findBusiness(event) {
+    event.preventDefault();
+    const rawQuery = query.trim();
+    const domainCandidate = rawQuery.replace(/^https?:\/\//i, '').split('/')[0];
+    const searchQuery = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(domainCandidate) ? domainCandidate : rawQuery;
+    const request = ++lookupRequest.current;
+    setLookup({ companies: [], loading: true, searched: true, error: '' });
+    try {
+      const result = await searchCompanies({ q: searchQuery, scope: 'businesses', limit: 8 });
+      if (request === lookupRequest.current) {
+        setLookup({ companies: result.companies.map(mapCompanyRecord), loading: false, searched: true, error: '' });
+      }
+    } catch (error) {
+      if (request === lookupRequest.current) {
+        setLookup({ companies: [], loading: false, searched: true, error: error.message });
+      }
+    }
+  }
+
+  const activeBusinessReview = businessReviews.items.find(review => review.id === activeReviewId) || businessReviews.items[0];
+  const reviewDistribution = [5, 4, 3, 2, 1].map(stars => {
+    const count = businessReviews.items.filter(review => review.rating === stars).length;
+    return { stars, count, percent: businessReviews.items.length ? Math.round(count / businessReviews.items.length * 100) : 0 };
+  });
+  return <main className="page-main business-page">
+    <section className="business-hero">
+      <div className="container">
+        <nav className="breadcrumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span className="material-symbols-outlined" aria-hidden="true">chevron_right</span><b>For businesses</b></nav>
+        <div className="business-hero-grid">
+          <div className="business-hero-copy">
+            <span className="business-eyebrow"><span className="material-symbols-outlined" aria-hidden="true">domain</span>Verity for businesses</span>
+            <h1>Make customer experiences part of your public record.</h1>
+            <p>See how your business appears in Verity's independent directory. Ratings and review counts come from published customer experiences—not paid placement.</p>
+            <form className="business-lookup" onSubmit={findBusiness}>
+              <label className="sr-only" htmlFor="business-lookup">Company name or website</label>
+              <span className="material-symbols-outlined" aria-hidden="true">language</span>
+              <input id="business-lookup" value={query} onChange={event => setQuery(event.target.value)} placeholder="Enter a company name or website" required/>
+              <button className="btn primary" type="submit" disabled={lookup.loading}><span className="material-symbols-outlined search-icon" aria-hidden="true">search</span>Find profile</button>
+            </form>
+            <p className="business-lookup-hint">Only businesses already in the directory appear in search results.</p>
+            <div className="business-hero-links"><Link className="text-link" to="/explore">Explore the directory<span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span></Link><Link className="text-link" to="/how-it-works">How Verity works<span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span></Link></div>
+          </div>
+
+          <aside className="business-record-card" aria-live="polite">
+            <div className="business-record-top"><span><i/>Public company record</span><span className="material-symbols-outlined" aria-hidden="true">public</span></div>
+            {lookup.loading&&!featuredCompany?<div className="business-record-empty" role="status">Loading listed businesses…</div>:lookup.error?<div className="business-record-empty business-record-error" role="alert">{lookup.error}</div>:featuredCompany?<div className="business-record-content">
+              <div className="business-record-company">
+                <CompanyMark company={featuredCompany} large/>
+                <div><h2>{featuredCompany.name}</h2><p>{featuredCompany.domain}</p></div>
+                <span className={`business-claim-state ${featuredCompany.claimed?'claimed':'unclaimed'}`}>{featuredCompany.claimed?'Claimed':'Public listing'}</span>
+              </div>
+              <div className="business-record-rating">
+                {featuredCompany.reviews>0?<Stars rating={featuredCompany.rating}/>:<span className="business-no-rating">Not yet rated</span>}
+                <span>{featuredCompany.reviews.toLocaleString()} published reviews</span>
+              </div>
+              <div className="business-record-stats">
+                <div><span>Verified experiences</span><b>{featuredCompany.verifiedReviewCount.toLocaleString()}</b></div>
+                <div><span>Category</span><b>{featuredCompany.category}</b></div>
+              </div>
+              <p className="business-record-description">{featuredCompany.description||'View the public profile for company details and published customer experiences.'}</p>
+              <Link className="business-profile-link" to={`/company/${featuredCompany.slug}`}>View public profile<span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span></Link>
+            </div>:lookup.searched?<div className="business-record-empty"><span className="material-symbols-outlined" aria-hidden="true">search_off</span><h2>No matching profile found</h2><p>Search only shows real businesses currently listed in the directory. Try a different name or website.</p></div>:<div className="business-record-empty"><span className="material-symbols-outlined" aria-hidden="true">domain_disabled</span><h2>No public profiles yet</h2><p>When businesses are listed, their published ratings and reviews will appear here.</p><Link to="/explore">Browse the directory</Link></div>}
+          </aside>
+        </div>
+        {lookup.searched&&lookup.companies.length>0&&<section className="business-search-results" aria-live="polite">
+          <div><span className="business-section-kicker">Directory results</span><h2>Matching public profiles</h2><p>These results come from Verity's current company directory.</p></div>
+          <div className="company-grid">{lookup.companies.map(company=><CompanyCard key={company.slug} company={company}/>)}</div>
+        </section>}
+      </div>
+    </section>
+
+    <section className="business-workspace section alt">
+      <div className="container">
+        <div className="business-section-heading">
+          <span className="business-section-kicker">Public profile workspace</span>
+          <h2>Explore the customer record as it appears today.</h2>
+          <p>This read-only view uses live directory data. It does not represent a business dashboard or expose private customer information.</p>
+        </div>
+        <div className="business-workspace-shell">
+          <div className="business-workspace-chrome"><div><span className="business-window-dots"><i/><i/><i/></span><span>{featuredCompany?.name||'Public company record'}</span></div><span><span className="material-symbols-outlined" aria-hidden="true">lock</span>Public data · read only</span></div>
+          <div className="business-workspace-tabs" role="tablist" aria-label="Public profile data">
+            {[['reviews','Published reviews'],['rating','Rating & verification'],['profile','Profile details']].map(([id,label])=><button type="button" role="tab" id={`business-tab-${id}`} aria-selected={workspaceTab===id} aria-controls={`business-panel-${id}`} className={workspaceTab===id?'active':''} key={id} onClick={()=>setWorkspaceTab(id)}>{label}</button>)}
+          </div>
+          <div className="business-workspace-panel" role="tabpanel" id={`business-panel-${workspaceTab}`} aria-labelledby={`business-tab-${workspaceTab}`}>
+            {!featuredCompany?<div className="business-workspace-empty"><span className="material-symbols-outlined" aria-hidden="true">domain_disabled</span><h3>No public company data to preview</h3><p>Search for a listed business above. This preview will only show records found in the directory.</p><Link to="/explore">Browse companies</Link></div>:workspaceTab==='reviews'?<div className="business-review-workspace">
+              <div className="business-review-queue">
+                <div className="business-workspace-label"><span>Published reviews</span><b>{featuredCompany.reviews.toLocaleString()}</b></div>
+                {businessReviews.loading?<p className="business-workspace-message" role="status">Loading published reviews…</p>:businessReviews.error?<p className="business-workspace-message error" role="alert">{businessReviews.error}</p>:businessReviews.items.length?businessReviews.items.slice(0,6).map(review=><button type="button" key={review.id} className={`business-review-option ${activeBusinessReview?.id===review.id?'active':''}`} aria-pressed={activeBusinessReview?.id===review.id} onClick={()=>setActiveReviewId(review.id)}>
+                  <span><b>{review.name}</b><small>{review.date}{review.verified?' · Verified experience':''}</small></span><Stars rating={review.rating} showValue={false}/><strong>{review.rating.toFixed(1)}</strong><p>{review.title}</p>
+                </button>):<p className="business-workspace-message">There are no published reviews available for this profile yet.</p>}
+              </div>
+              <div className="business-review-detail">
+                {businessReviews.loading?<p className="business-workspace-message" role="status">Loading review details…</p>:businessReviews.error?<p className="business-workspace-message error" role="alert">{businessReviews.error}</p>:activeBusinessReview?<article>
+                  <div className="business-review-detail-head"><div><span className="business-workspace-label">Customer experience</span><b>{activeBusinessReview.name}</b></div><span className={`business-review-status ${activeBusinessReview.verified?'verified':''}`}><span className="material-symbols-outlined" aria-hidden="true">{activeBusinessReview.verified?'verified':'info'}</span>{activeBusinessReview.verified?'Verified experience':'Unverified review'}</span></div>
+                  <Stars rating={activeBusinessReview.rating}/><h3>{activeBusinessReview.title}</h3><p>{activeBusinessReview.body}</p>
+                  <div className="business-review-detail-footer"><span>{activeBusinessReview.product} experience · {activeBusinessReview.date}</span><span>Published publicly</span></div>
+                </article>:<div className="business-workspace-empty"><span className="material-symbols-outlined" aria-hidden="true">rate_review</span><h3>No published reviews yet</h3><p>When reviews are available, their public details will appear here.</p></div>}
+              </div>
+            </div>:workspaceTab==='rating'?<div className="business-rating-workspace">
+              <div className="business-rating-summary"><span className="business-workspace-label">Overall public rating</span>{featuredCompany.reviews>0?<><strong>{featuredCompany.rating.toFixed(1)}<small> / 5</small></strong><Stars rating={featuredCompany.rating} showValue={false}/></>:<strong className="business-rating-empty">Not yet rated</strong>}<p>Based on {featuredCompany.reviews.toLocaleString()} published reviews.</p></div>
+              <div className="business-distribution"><h3>Published review distribution</h3>{reviewDistribution.map(({stars,count,percent})=><div className="business-distribution-row" key={stars}><span>{stars} stars</span><span className="business-distribution-track"><i style={{width:`${percent}%`}}/></span><b>{count.toLocaleString()}</b></div>)}</div>
+              <div className="business-verification-summary"><span className="material-symbols-outlined" aria-hidden="true">verified_user</span><div><b>{featuredCompany.verifiedReviewCount.toLocaleString()} verified experiences</b><p>Only reviews recorded as verified are counted here. Other published reviews remain part of the public record.</p></div></div>
+            </div>:<div className="business-profile-details">
+              <div className="business-profile-details-heading"><CompanyMark company={featuredCompany} large/><div><span className="business-workspace-label">Public company profile</span><h3>{featuredCompany.name}</h3><p>{featuredCompany.description||'No company description is available.'}</p></div></div>
+              <dl><div><dt>Website</dt><dd>{featuredCompany.domain||'Not listed'}</dd></div><div><dt>Category</dt><dd>{featuredCompany.category||'Not listed'}</dd></div><div><dt>Location</dt><dd>{featuredCompany.city||featuredCompany.location||'Not listed'}</dd></div><div><dt>Profile status</dt><dd>{featuredCompany.claimed?'Claimed':'Public listing'}</dd></div></dl>
+              <Link className="business-profile-link" to={`/company/${featuredCompany.slug}`}>Open public profile<span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span></Link>
+            </div>}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section className="business-integrations section">
+      <div className="container business-integrations-grid">
+        <div>
+          <span className="business-section-kicker">Business integrations</span>
+          <h2>Public profile data is available. Connected tools are not.</h2>
+          <p>Order-system integrations, automated review invitations, APIs, and embeddable rating badges are not currently available in Verity. We won't show a sample integration as if it were live.</p>
+          <div className="business-unavailable-features">
+            <div><span className="material-symbols-outlined" aria-hidden="true">sync</span><span><b>Order integrations</b><small>Not available</small></span></div>
+            <div><span className="material-symbols-outlined" aria-hidden="true">mark_email_read</span><span><b>Review invitations</b><small>Not available</small></span></div>
+            <div><span className="material-symbols-outlined" aria-hidden="true">code</span><span><b>API & embeddable badge</b><small>Not available</small></span></div>
+          </div>
+        </div>
+        <aside className="business-public-score-card">
+          <div><span className="material-symbols-outlined" aria-hidden="true">public</span><b>Public score preview</b><span className="business-preview-label">Directory data</span></div>
+          {featuredCompany?<><strong>{featuredCompany.name}</strong>{featuredCompany.reviews>0?<Stars rating={featuredCompany.rating}/>:<p className="business-score-not-rated">Not yet rated</p>}<p>{featuredCompany.reviews.toLocaleString()} published reviews · {featuredCompany.verifiedReviewCount.toLocaleString()} verified experiences</p><Link to={`/company/${featuredCompany.slug}`}>View public profile<span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span></Link></>:<div className="business-score-empty"><span className="material-symbols-outlined" aria-hidden="true">domain_disabled</span><p>Search for a listed company to preview its public rating.</p></div>}
+          <small>This preview is not an embeddable widget.</small>
+        </aside>
+      </div>
+    </section>
+
+    <section className="business-trust">
+      <div className="container">
+        <div className="business-trust-heading"><div><span className="business-section-kicker">The Verity trust charter</span><h2>The same rules apply to every business.</h2><p>Ratings are based on published customer experiences and stay independent from commercial decisions.</p></div><Link to="/about">Read about Verity<span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span></Link></div>
+        <div className="business-trust-grid">
+          <article><span className="material-symbols-outlined" aria-hidden="true">block</span><h3>No pay-to-remove</h3><p>Businesses cannot pay to hide critical reviews. Content moderation follows the same published standards.</p></article>
+          <article><span className="material-symbols-outlined" aria-hidden="true">calculate</span><h3>One rating methodology</h3><p>Scores reflect reviews in the public record; business status does not change the calculation.</p></article>
+          <article><span className="material-symbols-outlined" aria-hidden="true">verified_user</span><h3>Verification is visible</h3><p>A verified experience badge appears only when the review record contains a verified status.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section className="business-access section alt" id="business-access">
+      <div className="container">
+        <div className="business-section-heading"><span className="business-section-kicker">Business profile access</span><h2>See what is available today.</h2><p>We won't advertise plans or accept claim details until the business tools are actually supported.</p></div>
+        <div className="business-access-grid">
+          <article className="business-access-card available">
+            <div className="business-access-card-heading"><div><span className="business-section-kicker">Public directory</span><h3>View the company record</h3></div><span className="business-access-badge">Available</span></div>
+            <p>Public profiles show company details, published reviews, ratings, and any verification status recorded for those reviews.</p>
+            <ul><li><span className="material-symbols-outlined" aria-hidden="true">check_circle</span>Browse listed companies</li><li><span className="material-symbols-outlined" aria-hidden="true">check_circle</span>Read published customer experiences</li><li><span className="material-symbols-outlined" aria-hidden="true">check_circle</span>See ratings from the public record</li></ul>
+            <Link className="business-access-link" to="/explore">Explore the directory<span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span></Link>
+          </article>
+          <article className="business-access-card unavailable">
+            <div className="business-access-card-heading"><div><span className="business-section-kicker">Business management</span><h3>Claim and manage a profile</h3></div><span className="business-access-badge">Not available</span></div>
+            <p>There is no active claim request, paid plan, or company account management flow in Verity at this time.</p>
+            <ul><li><span className="material-symbols-outlined" aria-hidden="true">schedule</span>Profile claiming and ownership checks</li><li><span className="material-symbols-outlined" aria-hidden="true">schedule</span>Official company replies and dashboards</li><li><span className="material-symbols-outlined" aria-hidden="true">schedule</span>Integrations, API access, and paid plans</li></ul>
+            <span className="business-access-link disabled" aria-disabled="true">Not accepting claim requests</span>
+          </article>
+        </div>
+        <p className="business-access-note"><span className="material-symbols-outlined" aria-hidden="true">info</span>No business contact details are collected on this page.</p>
+      </div>
+    </section>
+
+    <section className="business-faq-section section">
+      <div className="container">
+        <div className="business-section-heading"><span className="business-section-kicker">Common questions</span><h2>For business teams</h2></div>
+        <div className="business-faq-grid">
+          <details><summary>Can I claim my business profile?<span className="material-symbols-outlined" aria-hidden="true">expand_more</span></summary><p>Profile claiming is not available in Verity yet. You can view any current public listing in the company directory.</p></details>
+          <details><summary>Can my company respond to a review?<span className="material-symbols-outlined" aria-hidden="true">expand_more</span></summary><p>Official business replies are not currently supported. Businesses cannot edit or remove customer-submitted reviews.</p></details>
+          <details><summary>Are all reviews verified?<span className="material-symbols-outlined" aria-hidden="true">expand_more</span></summary><p>No. A review is marked verified only when its record has a verified experience status. The profile shows that status alongside each review.</p></details>
+          <details><summary>How is a company rating calculated?<span className="material-symbols-outlined" aria-hidden="true">expand_more</span></summary><p>Ratings are based on published reviews using Verity's time-weighted methodology. Businesses cannot pay to alter their score.</p></details>
+        </div>
+        <div className="business-bottom-cta"><div><h2>See what customers see.</h2><p>Explore real profiles, published reviews, and ratings in the public directory.</p></div><Link className="btn primary" to="/explore">Explore companies<span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span></Link></div>
+      </div>
+    </section>
   </main>;
 }
 
@@ -743,7 +976,7 @@ function ReviewPage() {
             <section className="review-form-step">
               <div className="review-step-heading"><label htmlFor="review-company-query">1. Which company are you reviewing?</label><span>Required</span></div>
               <div className="review-company-picker" onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setCompanySuggestionsOpen(false);}}>
-                <div className="review-company-search"><span className="material-symbols-outlined" aria-hidden="true">search</span><input ref={companyInputRef} id="review-company-query" type="search" autoComplete="off" value={companyQuery} onFocus={()=>setCompanySuggestionsOpen(true)} onChange={event=>updateCompanyQuery(event.target.value)} placeholder="Search by company name or domain..."/></div>
+                <div className="review-company-search"><span className="material-symbols-outlined search-icon" aria-hidden="true">search</span><input ref={companyInputRef} id="review-company-query" type="search" autoComplete="off" value={companyQuery} onFocus={()=>setCompanySuggestionsOpen(true)} onChange={event=>updateCompanyQuery(event.target.value)} placeholder="Search by company name or domain..."/></div>
                 {companySuggestionsOpen&&<div className="review-company-suggestions">
                   {companySuggestions.length?companySuggestions.map(item=><button type="button" key={item.slug} onMouseDown={event=>event.preventDefault()} onClick={()=>chooseCompany(item)}>
                     <CompanyMark company={item}/><span><b>{item.name}</b><small>{item.domain}</small></span>
@@ -948,7 +1181,7 @@ function AboutPage() {
           <div className="about-image-visual">
             {heroImageFailed?<div className="about-image-fallback" role="img" aria-label="Illustration of an independent public review record">
               <div className="about-fallback-paper"><span className="material-symbols-outlined" aria-hidden="true">fact_check</span><b>PUBLIC RECORD</b><i/><i/><i/><div><span className="material-symbols-outlined" aria-hidden="true">verified_user</span>INDEPENDENT</div></div>
-              <span className="about-fallback-search material-symbols-outlined" aria-hidden="true">search</span>
+              <span className="about-fallback-search material-symbols-outlined search-icon" aria-hidden="true">search</span>
             </div>:<img src="https://lh3.googleusercontent.com/aida/ALJJyrBSMWbAEZHXoetACdWkv1-mPHz0vk7le0-PZ8tlsf5AupYLrZ1w_dHzeEn916JQ-pMBQlQVWlW8Y7cP0cqNo8EaRnaMMG-Hi2lvhx2_QZ_ggeediunTtzpw4iGSwUE51mAr6GXQ2pGtmab6fNNmLAgm8C8XLLqRwcFNVjJr9JjhRLq3Q7yB8cJKHaq79noUIulSdeg5QR80XVB6rX6dyEkupZslXlIAAX4FPPZc8Y1Jh_Sqvx0bE1OgQULJidA" alt="Independent consumer research and review verification" loading="lazy" onError={()=>setHeroImageFailed(true)}/>}
           </div>
           <div className="about-stats">
@@ -1030,7 +1263,7 @@ function AboutPage() {
     <section className="about-closing" id="business">
       <div className="container">
         <div><h2>Every experience counts when the record is open.</h2><p>Share your experience or explore company ratings drawn from the public directory.</p></div>
-        <div><Link to="/write-a-review" className="btn primary">Write a review</Link><Link to="/help" className="btn">For businesses</Link></div>
+        <div><Link to="/write-a-review" className="btn primary">Write a review</Link><Link to="/for-businesses" className="btn">For businesses</Link></div>
       </div>
     </section>
   </main>;
@@ -1043,17 +1276,24 @@ function InfoPage({ type }) {
     how:{title:'How it works',text:'Search for a company, compare published experiences, and share your own outcome with the community.'}
   };
   const c=copy[type];
-  return <main className="info-page"><section className="info-hero"><div className="container"><span>VERITY</span><h1>{c.title}</h1><p>{c.text}</p></div></section><section className="section"><div className="container info-grid"><article className="card"><h2>For consumers</h2><p>Discover companies, compare ratings, read complete experiences, and submit an honest review.</p><Link className="text-link" to="/explore">Explore companies</Link></article><article className="card"><h2>For businesses</h2><p>Claim a profile, share public information, and respond transparently to customer reviews.</p><Link className="text-link" to="/help">Learn about business profiles</Link></article><article className="card"><h2>Trust and safety</h2><p>Verification badges, reporting tools, and clear review guidelines protect the integrity of published experiences.</p><Link className="text-link" to="/help">Read community guidelines</Link></article></div></section></main>;
+  return <main className="info-page"><section className="info-hero"><div className="container"><span>VERITY</span><h1>{c.title}</h1><p>{c.text}</p></div></section><section className="section"><div className="container info-grid"><article className="card"><h2>For consumers</h2><p>Discover companies, compare ratings, read complete experiences, and submit an honest review.</p><Link className="text-link" to="/explore">Explore companies</Link></article><article className="card"><h2>For businesses</h2><p>View public company profiles and customer reviews. Claiming and official response tools are not available yet.</p><Link className="text-link" to="/for-businesses">Learn about business profiles</Link></article><article className="card"><h2>Trust and safety</h2><p>Verification badges, reporting tools, and clear review guidelines protect the integrity of published experiences.</p><Link className="text-link" to="/help">Read community guidelines</Link></article></div></section></main>;
 }
 
 function App() {
   const location=useLocation();
   const isAuthRoute=['/login','/signup','/forgot-password'].includes(location.pathname);
   useEffect(()=>{
-    const titles={ '/':'VERITY — Make every decision with confidence','/explore':'Discover companies — VERITY','/write-a-review':'Write a review — VERITY','/login':'Log in — VERITY','/signup':'Sign up — VERITY','/forgot-password':'Reset password — VERITY','/about':'About — VERITY','/help':'Help centre — VERITY','/how-it-works':'How it works — VERITY'};
-    document.title=titles[location.pathname]||'VERITY';
+    const titles={ '/check-website':'Website Trust Checker — VERITY', '/categories':'Explore categories — VERITY', '/businesses':'Discover businesses — VERITY','/compare':'Compare businesses — VERITY', '/':'VERITY — Know before you choose.','/explore':'Discover companies — VERITY','/for-businesses':'For businesses — VERITY','/write-a-review':'Write a review — VERITY','/login':'Log in — VERITY','/signup':'Sign up — VERITY','/forgot-password':'Reset password — VERITY','/about':'About — VERITY','/help':'Help centre — VERITY','/how-it-works':'How it works — VERITY'};
+    const category=categoryNodes.find(node=>'/categories/'+node.id===location.pathname);
+    document.title=category?`${category.name} businesses — VERITY`:location.pathname.startsWith('/categories/')?'Category not found — VERITY':titles[location.pathname]||'VERITY';
   },[location.pathname]);
-  return <><ScrollTop/>{isAuthRoute?<AuthHeader/>:<Header/>}<Routes><Route path="/" element={<HomePage/>}/><Route path="/explore" element={<ExplorePage/>}/><Route path="/category/:slug" element={<CategoryPage/>}/><Route path="/company/:slug" element={<CompanyPage/>}/><Route path="/write-a-review" element={<ReviewPage/>}/><Route path="/login" element={<AuthPage mode="login"/>}/><Route path="/signup" element={<AuthPage mode="signup"/>}/><Route path="/forgot-password" element={<AuthPage mode="forgot"/>}/><Route path="/about" element={<InfoPage type="about"/>}/><Route path="/help" element={<InfoPage type="help"/>}/><Route path="/how-it-works" element={<InfoPage type="how"/>}/><Route path="*" element={<InfoPage type="about"/>}/></Routes>{!isAuthRoute&&<Footer/>}</>;
+  if(location.pathname==='/')return <Homepage/>;
+  if(location.pathname==='/businesses')return <DiscoverBusinesses/>;
+  if(location.pathname==='/compare')return <React.Suspense fallback={<main className="verity-home db-page"><div className="v-container"><p role="status">Loading business comparison…</p></div></main>}><BusinessComparison/></React.Suspense>;
+  if(location.pathname==='/categories')return <CategoriesPage/>;
+  if(location.pathname==='/check-website')return <React.Suspense fallback={<div role="status">Loading website checker…</div>}><WebsiteChecker/></React.Suspense>;
+  if(location.pathname.startsWith('/categories/'))return <React.Suspense fallback={<div className="cd-loading" role="status" aria-live="polite">Loading category businesses…</div>}><Routes><Route path="/categories/:parent/:child?" element={<CategoryDetails/>}/><Route path="*" element={<CategoryDetails/>}/></Routes></React.Suspense>;
+  return <><ScrollTop/>{isAuthRoute?<AuthHeader/>:<Header/>}<Routes><Route path="/" element={<HomePage/>}/><Route path="/explore" element={<ExplorePage/>}/><Route path="/category/:slug" element={<CategoryPage/>}/><Route path="/company/:slug" element={<CompanyPage/>}/><Route path="/for-businesses" element={<BusinessPage/>}/><Route path="/write-a-review" element={<ReviewPage/>}/><Route path="/login" element={<AuthPage mode="login"/>}/><Route path="/signup" element={<AuthPage mode="signup"/>}/><Route path="/forgot-password" element={<AuthPage mode="forgot"/>}/><Route path="/about" element={<InfoPage type="about"/>}/><Route path="/help" element={<InfoPage type="help"/>}/><Route path="/how-it-works" element={<InfoPage type="how"/>}/><Route path="*" element={<InfoPage type="about"/>}/></Routes>{!isAuthRoute&&<Footer/>}</>;
 }
 
-createRoot(document.getElementById('root')).render(<BrowserRouter><App/></BrowserRouter>);
+createRoot(document.getElementById('root')).render(<BrowserRouter><BusinessComparisonProvider><App/></BusinessComparisonProvider></BrowserRouter>);

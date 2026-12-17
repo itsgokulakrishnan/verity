@@ -25,7 +25,9 @@ export default async function handler(request, response) {
     const locations = location ? (/^bangalore$/i.test(location) ? [location, 'Bengaluru'] : /^bengaluru$/i.test(location) ? [location, 'Bangalore'] : [location]) : [];
     const locationPattern = locations[0] ? `%${locations[0]}%` : '%%';
     const locationAliasPattern = locations[1] ? `%${locations[1]}%` : locationPattern;
-    const keywords = scope === 'categories' && !intent.category ? query : intent.keywords;
+    const keywords = scope === 'businesses'
+      ? query
+      : scope === 'categories' && !intent.category ? query : intent.keywords;
     const searchPattern = `%${keywords}%`;
     const minimumRating = Number(valueOf(request.query.minRating));
     const minimumReviews = Number(valueOf(request.query.minReviews));
