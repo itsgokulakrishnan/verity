@@ -24,4 +24,5 @@ export interface CompanySearchResult {
   intent: Record<string, string>;
 }
 
+export function getCompanies(): Promise<CompanyDirectoryRecord[]>;
 export function searchCompanies(options?: Record<string, string | number | boolean>): Promise<CompanySearchResult>;

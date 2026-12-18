@@ -12,6 +12,8 @@ import WriteReview from './home/reviews/WriteReview';
 import SearchResults from './home/search/SearchResults';
 import PublicReviewerProfile from './home/reviews/PublicReviewerProfile';
 import RequestBusinessPage from './home/request-business/RequestBusinessPage';
+import { AskVerity, CookiePreferences, ListingRequest, ProductDiscovery, ServiceDiscovery } from './home/figma/FigmaPages';
+import { Header as FigmaHeader, Footer as FigmaFooter } from './home/components/Layout';
 import {categoryNodes} from './home/categories/data';
 const WebsiteChecker = React.lazy(() => import('./home/website/WebsiteChecker'));
 const CategoryDetails = React.lazy(() => import('./home/categories/CategoryDetails'));
@@ -1312,7 +1314,7 @@ function App() {
   const location=useLocation();
   const isAuthRoute=['/login','/signup','/forgot-password','/reset-password'].includes(location.pathname);
   useEffect(()=>{
-    const titles={ '/check-website':'Website Trust Checker — VERITY', '/request-business':'Request to add a business — VERITY', '/categories':'Explore categories — VERITY', '/businesses':'Discover businesses — VERITY','/compare':'Business comparison — VERITY','/search':'Search results — VERITY', '/':'VERITY — Know before you choose.','/explore':'Discover companies — VERITY','/for-businesses':'For businesses — VERITY','/write-a-review':'Write a review — VERITY','/login':'Sign in — VERITY','/signup':'Create an account — VERITY','/forgot-password':'Reset password — VERITY','/reset-password':'Choose a new password — VERITY','/terms':'Terms of Service — VERITY','/privacy':'Privacy Policy — VERITY','/about':'About Us — VERITY','/help':'Help Centre — VERITY','/contact':'Contact Support — VERITY','/how-it-works':'How VERITY works — VERITY','/trust':'Trust & Transparency Centre — VERITY'};
+    const titles={ '/check-website':'Website Trust Checker — VERITY','/checker':'Website Trust Checker — VERITY','/request-business':'Request to add a business — VERITY','/request-listing':'Request a listing — VERITY','/categories':'Explore categories — VERITY','/businesses':'Discover businesses — VERITY','/discover':'Discover businesses — VERITY','/products':'Discover products — VERITY','/search/products':'Discover products — VERITY','/services':'Discover services — VERITY','/ask':'Ask VERITY — VERITY','/compare':'Business comparison — VERITY','/search':'Search results — VERITY','/preferences':'Cookie preferences — VERITY','/cookies':'Cookie policy — VERITY','/guidelines':'Review guidelines — VERITY','/':'VERITY — Know before you choose.','/explore':'Discover companies — VERITY','/for-businesses':'For businesses — VERITY','/write-a-review':'Write a review — VERITY','/login':'Sign in — VERITY','/signup':'Create an account — VERITY','/forgot-password':'Reset password — VERITY','/reset-password':'Choose a new password — VERITY','/terms':'Terms of Service — VERITY','/privacy':'Privacy Policy — VERITY','/about':'About Us — VERITY','/help':'Help Centre — VERITY','/contact':'Contact Support — VERITY','/how-it-works':'How VERITY works — VERITY','/trust':'Trust & Transparency Centre — VERITY'};
     const category=categoryNodes.find(node=>'/categories/'+node.id===location.pathname);
     const isReviewDetail=/^\/company\/[^/]+\/reviews\/[^/]+$/.test(location.pathname);
     const isReviewerProfile=/^\/reviewer\/[^/]+$/.test(location.pathname);
@@ -1320,6 +1322,15 @@ function App() {
     document.title=isReviewerProfile?'Reviewer profile — VERITY':isReviewDetail?'Review details — VERITY':isHelpArticle?'Help article — VERITY':category?`${category.name} businesses — VERITY`:location.pathname.startsWith('/categories/')?'Category not found — VERITY':titles[location.pathname]||'VERITY';
   },[location.pathname]);
   if(location.pathname==='/request-business')return <RequestBusinessPage/>;
+  if(location.pathname==='/request-listing')return <><FigmaHeader/><ListingRequest/><FigmaFooter/></>;
+  if(location.pathname==='/discover'||location.pathname==='/businesses')return <DiscoverBusinesses/>;
+  if(location.pathname==='/compare')return <BusinessComparison/>;
+  if(location.pathname==='/check-website'||location.pathname==='/checker')return <React.Suspense fallback={<div role="status">Loading website checker…</div>}><WebsiteChecker/></React.Suspense>;
+  if(location.pathname==='/products'||location.pathname==='/search/products')return <><FigmaHeader/><ProductDiscovery/><FigmaFooter/></>;
+  if(location.pathname==='/services'||location.pathname==='/search/services')return <><FigmaHeader/><ServiceDiscovery/><FigmaFooter/></>;
+  if(location.pathname==='/ask')return <><FigmaHeader/><AskVerity/><FigmaFooter/></>;
+  if(location.pathname==='/preferences'||location.pathname==='/cookies')return <><FigmaHeader/><CookiePreferences/><FigmaFooter/></>;
+  if(location.pathname==='/guidelines')return <React.Suspense fallback={<div role="status">Loading review guidelines…</div>}><HelpCentrePage/></React.Suspense>;
   if(location.pathname==='/about')return <React.Suspense fallback={<div role="status">Loading About VERITY…</div>}><AboutUsPage/></React.Suspense>;
   if(location.pathname==='/help')return <React.Suspense fallback={<div className="hc-loading" role="status">Loading Help Centre…</div>}><HelpCentrePage/></React.Suspense>;
   const helpArticle=location.pathname.match(/^\/help\/articles\/([^/]+)$/);
