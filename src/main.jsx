@@ -43,6 +43,9 @@ function setFigmaHashRoute() {
 
     let route = routes[pathname];
     if (pathname.startsWith('/auth/')) route = pathname;
+    if (pathname.startsWith('/write/')) route = pathname;
+    if (pathname.startsWith('/compare/')) route = pathname;
+    if (pathname.startsWith('/search/')) route = pathname;
     if (!route) {
       if (pathname.startsWith('/categories/')) {
         const parts = pathname.split('/').filter(Boolean);
@@ -68,6 +71,15 @@ function setFigmaHashRoute() {
         } else {
           route = `/business/${slug}`;
         }
+      } else if (pathname.startsWith('/product/')) {
+        const model = pathname.split('/').filter(Boolean)[1];
+        route = `/product/${encodeURIComponent(model || '')}`;
+      } else if (pathname.startsWith('/service/')) {
+        const id = pathname.split('/').filter(Boolean)[1];
+        route = `/service/${encodeURIComponent(id || '')}`;
+      } else if (pathname.startsWith('/review/')) {
+        const id = pathname.split('/').filter(Boolean)[1];
+        route = `/review/${encodeURIComponent(id || '')}`;
       } else if (pathname.startsWith('/reviewer/')) {
         route = '/discover';
       }
@@ -80,6 +92,10 @@ function setFigmaHashRoute() {
       if (route === '/write' && search.get('company')) {
         query = new URLSearchParams();
         query.set('business', search.get('company') || '');
+      }
+      if (route === '/write' && search.get('product')) {
+        window.location.hash = `#/write/products?item=${encodeURIComponent(search.get('product') || '')}`;
+        return;
       }
       const qs = query.toString();
       window.history.replaceState({}, '', '/');

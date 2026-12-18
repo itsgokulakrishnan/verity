@@ -36,6 +36,26 @@
     }
   }
 
+  @media (max-width: 640px) {
+    main,
+    main > div,
+    main section,
+    main article {
+      min-width: 0;
+    }
+
+    main [role="region"][aria-label="Scrollable comparison"] {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+    }
+
+    main [role="region"][aria-label="Scrollable comparison"] table {
+      width: 520px;
+      max-width: none;
+    }
+  }
+
   :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
     outline: 2px solid currentColor;
     outline-offset: 2px;
