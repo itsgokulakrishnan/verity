@@ -7,6 +7,10 @@
   --color-muted: #515970;
   --color-blue: #304bdd;
   --color-cream: #f8f6ef;
+  --color-sun: #ffda68;
+  --color-sun-soft: #fff6d8;
+  --color-sun-line: #efdc9b;
+  --color-sun-ink: #674800;
   --color-line: #e2e5ee;
 }
 
@@ -33,26 +37,6 @@
     select:not([multiple]):not([size]) {
       appearance: auto;
       background-image: none;
-    }
-  }
-
-  @media (max-width: 640px) {
-    main,
-    main > div,
-    main section,
-    main article {
-      min-width: 0;
-    }
-
-    main [role="region"][aria-label="Scrollable comparison"] {
-      width: 100%;
-      max-width: 100%;
-      overflow-x: auto;
-    }
-
-    main [role="region"][aria-label="Scrollable comparison"] table {
-      width: 520px;
-      max-width: none;
     }
   }
 

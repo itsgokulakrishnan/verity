@@ -4,7 +4,7 @@ import { Badge, Heading, Icon, Logo, outline, panel, primary, shell, Star, textL
 
 const examples = [
   { domain: 'kaarumarket.example', title: 'Listed business', copy: 'See a profile with reviews and purchase coverage.', icon: 'home', tint: 'bg-[#eaf0ff] text-blue' },
-  { domain: 'gulstudio.example', title: 'Limited information', copy: 'See how we show a small review sample.', icon: 'file', tint: 'bg-[#fff6b7] text-[#6f6100]' },
+  { domain: 'gulstudio.example', title: 'Limited information', copy: 'See how we show a small review sample.', icon: 'file', tint: 'bg-[#fff1db] text-[#7d4b18]' },
   { domain: 'unlisted.example', title: 'No listing', copy: 'See what to do when there’s no match.', icon: 'globe', tint: 'bg-[#eef0f7] text-muted' },
 ]
 
