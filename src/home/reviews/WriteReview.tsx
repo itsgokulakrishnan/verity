@@ -245,6 +245,10 @@ export default function WriteReview() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [submissionMode, setSubmissionMode] = useState<'demo' | 'live'>('demo');
+  const [uploadAvailability, setUploadAvailability] = useState({
+    publicMediaReady: false,
+    privateEvidenceReady: false,
+  });
   const [submitting, setSubmitting] = useState(false);
   const [draftAvailable, setDraftAvailable] = useState(false);
   const previewUrls = useRef(new Set<string>());
@@ -260,6 +264,18 @@ export default function WriteReview() {
 
   useEffect(() => {
     let active = true;
+    fetch('/api/evidence-status')
+      .then(response => response.ok ? response.json() : null)
+      .then(result => {
+        if (!active || !result || typeof result !== 'object') return;
+        setUploadAvailability({
+          publicMediaReady: result.publicMediaReady === true,
+          privateEvidenceReady: result.privateEvidenceReady === true,
+        });
+      })
+      .catch(() => {
+        if (active) setUploadAvailability({ publicMediaReady: false, privateEvidenceReady: false });
+      });
     async function loadBusinesses() {
       try {
         const response = await fetch('/api/companies');
@@ -332,9 +348,10 @@ export default function WriteReview() {
   function handleMediaSelect(event: ChangeEvent<HTMLInputElement>) {
     const selected = Array.from(event.target.files || []);
     event.target.value = '';
-    const invalid = selected.find(file => !file.type.startsWith('image/') && !file.type.startsWith('video/'));
+    const supportedTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/quicktime']);
+    const invalid = selected.find(file => !supportedTypes.has(file.type));
     if (invalid) {
-      setNotice({ kind: 'error', message: 'Choose image or video files for the customer-experience gallery.' });
+      setNotice({ kind: 'error', message: 'Choose JPEG, PNG, WebP, MP4, or QuickTime files for the customer-experience gallery.' });
       return;
     }
     if (selected.some(file => file.size > MAX_FILE_BYTES)) {
@@ -355,8 +372,8 @@ export default function WriteReview() {
     event.target.value = '';
     const file = selected[0];
     if (!file) return;
-    if (selected.length > 1 || file.size > MAX_FILE_BYTES || !(file.type.startsWith('image/') || file.type === 'application/pdf')) {
-      setNotice({ kind: 'error', message: 'Choose one image or PDF invoice, receipt, or order confirmation up to 10 MB.' });
+    if (selected.length > 1 || file.size > MAX_FILE_BYTES || !['image/jpeg', 'image/png', 'application/pdf'].includes(file.type)) {
+      setNotice({ kind: 'error', message: 'Choose one JPEG, PNG, or PDF invoice, receipt, or order confirmation up to 10 MB.' });
       return;
     }
     setNotice(null);
@@ -493,10 +510,48 @@ export default function WriteReview() {
     }
     if (!consent) return 'Confirm that this is your first-hand experience before submitting.';
     if (directoryMode === 'live' && !selectedBusiness) return 'Choose a listed business before submitting this review.';
-    if (directoryMode === 'live' && (mediaFiles.length || evidenceFiles.length)) {
-      return 'File uploads are not configured. Remove the local file previews to submit a text-only review; no files will be sent.';
+    if (directoryMode === 'live' && mediaFiles.length && !uploadAvailability.publicMediaReady) {
+      return 'Public review media storage is unavailable. Remove the local file previews to submit a text-only review.';
+    }
+    if (directoryMode === 'live' && evidenceFiles.length && !uploadAvailability.privateEvidenceReady) {
+      return 'Private purchase-evidence storage is unavailable. Remove the local file preview to submit without it.';
     }
     return '';
+  }
+
+  async function uploadReviewAttachment(uploadToken: string, file: File, kind: 'media' | 'purchase_evidence') {
+    const reservationResponse = await fetch('/api/review-media', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Verity-Upload-Token': uploadToken,
+      },
+      body: JSON.stringify({
+        action: 'initiate',
+        kind,
+        fileName: file.name,
+        contentType: file.type,
+        byteSize: file.size,
+      }),
+    });
+    const reservation = await reservationResponse.json().catch(() => ({}));
+    if (!reservationResponse.ok) throw new Error(reservation.error || 'A secure file upload could not be started.');
+    const uploaded = await fetch(reservation.uploadUrl, {
+      method: 'PUT',
+      headers: reservation.requiredHeaders,
+      body: file,
+    });
+    if (!uploaded.ok) throw new Error('The secure file upload did not complete.');
+    const completeResponse = await fetch('/api/review-media', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Verity-Upload-Token': uploadToken,
+      },
+      body: JSON.stringify({ action: 'complete', uploadId: reservation.uploadId }),
+    });
+    const completion = await completeResponse.json().catch(() => ({}));
+    if (!completeResponse.ok) throw new Error(completion.error || 'The uploaded file could not be scanned and finalized.');
   }
 
   async function submitReview(event: FormEvent<HTMLFormElement>) {
@@ -535,6 +590,34 @@ export default function WriteReview() {
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || 'Unable to submit your review. Your review was not published.');
       setSubmissionMode('live');
+      if (mediaFiles.length || evidenceFiles.length) {
+        if (typeof result.uploadToken !== 'string') {
+          setNotice({
+            kind: 'error',
+            message: result.uploadWarning || 'Your review was published, but secure file uploads are not available. The selected files were not sent.',
+          });
+        } else {
+          try {
+            for (const attachment of mediaFiles) {
+              await uploadReviewAttachment(result.uploadToken, attachment.file, 'media');
+            }
+            for (const attachment of evidenceFiles) {
+              await uploadReviewAttachment(result.uploadToken, attachment.file, 'purchase_evidence');
+            }
+            setNotice({
+              kind: 'success',
+              message: 'Your files were securely uploaded. Purchase evidence remains private and does not by itself verify the review.',
+            });
+          } catch (uploadError) {
+            setNotice({
+              kind: 'error',
+              message: `Your review was published, but a file could not be uploaded: ${uploadError instanceof Error ? uploadError.message : 'upload failed'}`,
+            });
+          }
+        }
+      } else if (result.uploadWarning) {
+        setNotice({ kind: 'info', message: result.uploadWarning });
+      }
       setSubmitted(true);
     } catch (reason) {
       setNotice({ kind: 'error', message: reason instanceof Error ? reason.message : 'Unable to submit your review. Your review was not published.' });
@@ -578,6 +661,7 @@ export default function WriteReview() {
             <p>{submissionMode === 'live'
               ? 'Your review was submitted to VERITY. It is not marked as purchase-verified; verification confirms a customer relationship, not the accuracy of every claim.'
               : 'No review was sent, published, or verified. The local business directory is for preview only.'}</p>
+            {notice && <p className={`wr-notice wr-notice-${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'}>{notice.message}</p>}
             <div className="wr-confirmation-summary">
               <BusinessMark business={selectedBusiness || localBusinesses[0]} />
               <div><strong>{selectedBusiness?.name || 'Selected business'}</strong><span>{rating} out of 5 · {title}</span></div>
@@ -727,10 +811,10 @@ export default function WriteReview() {
                   <section className="wr-upload-section" aria-labelledby="wr-media-title">
                     <div className="wr-subsection-head"><div><h3 id="wr-media-title">Add photos or videos</h3><p>Optional · Up to {MAX_MEDIA_FILES} files, 10 MB each</p></div><ImagePlus size={19} aria-hidden="true" /></div>
                     <label className="wr-upload-zone" htmlFor="wr-media-upload">
-                      <input ref={mediaInput} id="wr-media-upload" type="file" accept="image/*,video/*" multiple onChange={handleMediaSelect} />
+                      <input ref={mediaInput} id="wr-media-upload" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" multiple onChange={handleMediaSelect} />
                       <span className="wr-upload-icon"><Upload size={19} aria-hidden="true" /></span>
                       <strong>Choose photos or videos</strong>
-                      <small>Files remain in this browser; the current review service cannot upload media.</small>
+                      <small>{uploadAvailability.publicMediaReady ? 'Scanned before publication; photos and videos are public with the review.' : 'Secure public media storage is not configured for this deployment.'}</small>
                     </label>
                     <AttachmentList files={mediaFiles} kind="media" onRemove={id => removeAttachment(id, 'media')} />
                   </section>
@@ -743,7 +827,7 @@ export default function WriteReview() {
                     <span><ShieldCheck size={20} aria-hidden="true" /></span>
                     <div><strong>Evidence can confirm a customer relationship.</strong><p>It does not prove the accuracy of every statement. Sharing evidence is optional and does not affect your rating or access to submit.</p></div>
                   </div>
-                  <div className="wr-private-callout"><LockKeyhole size={17} aria-hidden="true" /><p>Order references and purchase documents are private. They are never shown on a public review. This preview does not upload or verify files.</p></div>
+                  <div className="wr-private-callout"><LockKeyhole size={17} aria-hidden="true" /><p>Order references are not submitted. Uploaded purchase documents stay private and are never shown on a public review. Uploading evidence does not verify a purchase; authorized review is required.</p></div>
                   <label className="wr-label" htmlFor="wr-order-reference">Order or booking reference <span>Optional</span></label>
                   <input className="wr-text-input" id="wr-order-reference" value={orderReference} onChange={event => setOrderReference(event.target.value)} maxLength={100} placeholder="Add a reference if you have one" autoComplete="off" />
                   <section className="wr-upload-section wr-proof-upload" aria-labelledby="wr-proof-title">
@@ -752,7 +836,7 @@ export default function WriteReview() {
                       <input ref={evidenceInput} id="wr-evidence-upload" type="file" accept="image/*,application/pdf" onChange={handleEvidenceSelect} />
                       <span className="wr-upload-icon"><FileText size={19} aria-hidden="true" /></span>
                       <strong>Choose a private document</strong>
-                      <small>Kept as a local preview only; no document is sent to VERITY.</small>
+                      <small>{uploadAvailability.privateEvidenceReady ? 'Uploaded to private storage, scanned, and restricted to authorized review.' : 'Private evidence storage is not configured for this deployment.'}</small>
                     </label>
                     <AttachmentList files={evidenceFiles} kind="evidence" onRemove={id => removeAttachment(id, 'evidence')} />
                   </section>
@@ -780,7 +864,7 @@ export default function WriteReview() {
                     <div className="wr-preview-meta"><span>{experienceDate}</span><span>{purchaseChannel === 'online' ? 'Online purchase' : 'In-person purchase'}</span><span>{reviewName}</span></div>
                     {(strengths || concerns) && <div className="wr-preview-notes">{strengths && <p><strong>What went well:</strong> {strengths}</p>}{concerns && <p><strong>Could be better:</strong> {concerns}</p>}</div>}
                     {(mediaFiles.length > 0 || evidenceFiles.length > 0 || orderReference) && (
-                      <p className="wr-private-preview"><LockKeyhole size={14} aria-hidden="true" /> {mediaFiles.length + evidenceFiles.length} file preview(s) and any order reference stay private and will not be submitted.</p>
+                      <p className="wr-private-preview"><LockKeyhole size={14} aria-hidden="true" /> {mediaFiles.length} photo/video file(s) will be public with the review; {evidenceFiles.length} purchase evidence file(s) remain private. Any order reference stays in this browser and is not submitted.</p>
                     )}
                   </article>
                   <button type="button" className="wr-edit-evidence" onClick={() => goToStep(4)}>Edit evidence details</button>

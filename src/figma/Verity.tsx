@@ -7,6 +7,7 @@ import { Contact, Editorial, editorialRoutes, ErrorPage, Help, HelpArticle, Pref
 import { Brand, Icon, Modal, outline, primary, Search, shell, textLink } from './verity/ui'
 import Products from './verity/products'
 import Research, { lanes, ResearchLinks, researchSuggestions, type Experience } from './verity/research'
+import BusinessListingRequest from '../home/request-business/BusinessListingRequest'
 
 const nav=[['Discover','/discover'],['Categories','/categories'],['Check a Website','/checker'],['Compare','/compare'],['Ask VERITY','/ask'],['For Businesses','/for-businesses']]
 const mobileGroups = [
@@ -130,7 +131,8 @@ export default function Verity() {
   let view:ReactNode
   if(path==='/')view=<Home s={s}/>
   else if(path==='/products'||path==='/search/products')view=<Products key={route} saved={savedProducts} reviews={experiences.filter(r=>r.type==='products')} comparisonIds={savedComparison.products} onCompare={items=>setSavedComparison(x=>({...x,products:items}))} onSave={model=>setSavedProducts(current=>toggle(current,model))} initialQuery={params.get('q')||''} initialKind={params.get('kind')||''}/>
-  else if(['services','product','service','ask','request-listing'].includes(first)||(['categories','search','compare','write'].includes(first)&&['products','services'].includes(id))||(first==='review'&&!review&&(id.startsWith('products-')||id.startsWith('services-')||experiences.some(r=>r.id===id))))view=researchView
+  else if(path==='/request-listing')view=<BusinessListingRequest/>
+  else if(['services','product','service','ask'].includes(first)||(['categories','search','compare','write'].includes(first)&&['products','services'].includes(id))||(first==='review'&&!review&&(id.startsWith('products-')||id.startsWith('services-')||experiences.some(r=>r.id===id))))view=researchView
   else if(path==='/discover'||path==='/search'||path==='/saved')view=<Discover key={route} s={s} q={params.get('q')||''} search={path==='/search'} saved={path==='/saved'}/>
   else if(path==='/categories')view=<Categories/>
   else if(first==='categories'&&getCategory(id))view=<Discover key={route} s={s} q={params.get('q')||''} category={id} sub={params.get('sub')||''}/>

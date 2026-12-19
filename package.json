@@ -10,9 +10,12 @@
     "start": "NODE_ENV=production node server.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src/home",
+    "test:evidence": "node --test tests/evidence-storage.test.js",
     "dev:frontend": "vite --host 127.0.0.1"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1194.0",
+    "@aws-sdk/s3-request-presigner": "^3.1194.0",
     "@neon/config": "^1.14.22",
     "@neon/env": "^2.1.25",
     "@neondatabase/serverless": "^1.2.2",

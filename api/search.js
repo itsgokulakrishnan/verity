@@ -42,7 +42,9 @@ export default async function handler(request, response) {
 
     const companies = await sql`
       SELECT c.name, c.slug, c.domain, c.category, c.location, c.city, c.rating, c.review_count,
-             c.claimed, c.verified, c.mark, c.description,
+             c.claimed,
+             (c.verified AND (c.verification_expires_at IS NULL OR c.verification_expires_at > NOW())) AS verified,
+             c.mark, c.description,
              COALESCE(verified.verified_review_count, 0) AS verified_review_count,
              COUNT(*) OVER () AS total_count
       FROM companies c
@@ -53,6 +55,7 @@ export default async function handler(request, response) {
         GROUP BY company_slug
       ) verified ON verified.company_slug = c.slug
       WHERE c.is_sample = FALSE
+        AND c.listing_status = 'published'
         AND (${category} = '' OR LOWER(c.category) = LOWER(${category}))
         AND (${location} = '' OR c.location ILIKE ${locationPattern} OR c.city ILIKE ${locationPattern}
              OR c.location ILIKE ${locationAliasPattern} OR c.city ILIKE ${locationAliasPattern})
@@ -80,7 +83,7 @@ export default async function handler(request, response) {
     const categories = await sql`
       SELECT category, COUNT(*) AS company_count
       FROM companies
-      WHERE is_sample = FALSE
+      WHERE is_sample = FALSE AND listing_status = 'published'
       GROUP BY category
       ORDER BY company_count DESC, category ASC
     `;
@@ -88,9 +91,9 @@ export default async function handler(request, response) {
       !query || name.toLowerCase().includes(query.toLowerCase()) || name === intent.category
     )).slice(0, 6);
     const locationsResult = await sql`
-      SELECT location AS name FROM companies WHERE is_sample = FALSE
+      SELECT location AS name FROM companies WHERE is_sample = FALSE AND listing_status = 'published'
       UNION
-      SELECT city AS name FROM companies WHERE is_sample = FALSE
+      SELECT city AS name FROM companies WHERE is_sample = FALSE AND listing_status = 'published'
       ORDER BY name ASC
     `;
     const matchingLocations = intent.location

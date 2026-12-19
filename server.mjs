@@ -9,7 +9,10 @@ import companiesHandler from './api/companies.js';
 import companyHandler from './api/companies/[slug].js';
 import companyReviewsHandler from './api/companies/[slug]/reviews.js';
 import reviewsHandler from './api/reviews.js';
+import reviewMediaHandler from './api/review-media.js';
+import evidenceStatusHandler from './api/evidence-status.js';
 import searchHandler from './api/search.js';
+import listingRequestHandler from './api/listing-requests.js';
 
 dotenv.config({ path: '.env.local' });
 
@@ -21,16 +24,20 @@ await initializeDatabase();
 
 const adaptApiHandler = handler => (request, response) => handler({
   method: request.method,
+  headers: request.headers,
   query: { ...request.query, ...request.params },
   body: request.body
 }, response);
 
 app.get('/api/health', adaptApiHandler(healthHandler));
 app.get('/api/search', adaptApiHandler(searchHandler));
+app.post('/api/listing-requests', adaptApiHandler(listingRequestHandler));
 app.get('/api/companies', adaptApiHandler(companiesHandler));
 app.get('/api/companies/:slug/reviews', adaptApiHandler(companyReviewsHandler));
 app.get('/api/companies/:slug', adaptApiHandler(companyHandler));
 app.all('/api/reviews', adaptApiHandler(reviewsHandler));
+app.post('/api/review-media', adaptApiHandler(reviewMediaHandler));
+app.get('/api/evidence-status', adaptApiHandler(evidenceStatusHandler));
 
 if (process.env.NODE_ENV === 'production') {
   app.use(express.static(path.join(root, 'dist')));

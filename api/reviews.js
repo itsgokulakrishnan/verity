@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from 'node:crypto';
 import { getDatabase, initializeDatabase } from '../lib/db.js';
 
 export default async function handler(request, response) {
@@ -14,11 +15,37 @@ export default async function handler(request, response) {
                c.name AS company_name, c.slug AS company_slug, c.mark AS company_mark
         FROM reviews r
         JOIN companies c ON c.slug = r.company_slug
-        WHERE c.is_sample = FALSE
+        WHERE c.is_sample = FALSE AND c.listing_status = 'published'
         ORDER BY r.created_at DESC
         LIMIT ${limit}
       `;
-      return response.status(200).json(reviews);
+      const mediaTable = await sql`SELECT to_regclass('public.platform_public_review_media')::text AS table_name`;
+      if (!mediaTable[0]?.table_name || !reviews.length) return response.status(200).json(reviews);
+      const media = await sql`
+        SELECT consumer_review_id, public_url, media_type, content_type
+        FROM platform_public_review_media
+        WHERE status = 'published' AND scan_status = 'clean'
+          AND consumer_review_id IN (
+            SELECT r.id FROM reviews r
+            JOIN companies c ON c.slug = r.company_slug
+            WHERE c.is_sample = FALSE AND c.listing_status = 'published'
+            ORDER BY r.created_at DESC LIMIT ${limit}
+          )
+        ORDER BY created_at
+      `;
+      const byReview = new Map();
+      for (const item of media) {
+        const key = String(item.consumer_review_id);
+        byReview.set(key, [...(byReview.get(key) || []), {
+          url: item.public_url,
+          mediaType: item.media_type,
+          contentType: item.content_type,
+        }]);
+      }
+      return response.status(200).json(reviews.map(review => ({
+        ...review,
+        media: byReview.get(String(review.id)) || [],
+      })));
     } catch (error) {
       return response.status(500).json({ error: 'Unable to load recent reviews.', detail: error.message });
     }
@@ -66,7 +93,10 @@ export default async function handler(request, response) {
   try {
     await initializeDatabase();
     const sql = getDatabase();
-    const companies = await sql`SELECT slug FROM companies WHERE slug = ${companySlug} AND is_sample = FALSE`;
+    const companies = await sql`
+      SELECT slug FROM companies
+      WHERE slug = ${companySlug} AND is_sample = FALSE AND listing_status = 'published'
+    `;
     if (!companies.length) return response.status(404).json({ error: 'Company not found.' });
     const reviews = await sql`
       INSERT INTO reviews (
@@ -79,7 +109,26 @@ export default async function handler(request, response) {
       )
       RETURNING id, company_slug, rating, title, created_at
     `;
-    return response.status(201).json(reviews[0]);
+    const tokenTable = await sql`
+      SELECT to_regclass('public.platform_review_upload_tokens')::text AS table_name
+    `;
+    let uploadToken = null;
+    let uploadWarning = null;
+    if (tokenTable[0]?.table_name) {
+      try {
+        uploadToken = randomBytes(32).toString('base64url');
+        const tokenHash = createHash('sha256').update(uploadToken).digest('hex');
+        await sql`
+          INSERT INTO platform_review_upload_tokens (token_hash, review_id, expires_at)
+          VALUES (${tokenHash}, ${reviews[0].id}, NOW() + INTERVAL '30 minutes')
+        `;
+      } catch (tokenError) {
+        console.error('Review upload token creation failed:', tokenError.code || tokenError.message);
+        uploadToken = null;
+        uploadWarning = 'Your review was published, but its secure upload session could not be created.';
+      }
+    }
+    return response.status(201).json({ ...reviews[0], uploadToken, uploadWarning });
   } catch (error) {
     return response.status(500).json({ error: 'Unable to publish the review.', detail: error.message });
   }
