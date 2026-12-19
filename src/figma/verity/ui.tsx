@@ -43,8 +43,8 @@ export const field='min-h-12 min-w-0 w-full rounded-lg border border-[#cdd4e3] b
 export function Brand({ dark=false }: {dark?:boolean}) {
   return <a href="#/" aria-label="VERITY home" className={`inline-flex min-h-11 shrink-0 items-center gap-2.5 text-[24px] font-extrabold tracking-[-.065em] ${dark ? 'text-white' : 'text-ink'}`}><span className="grid size-8 place-items-center rounded-[9px] bg-blue text-white"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="m4 6 7 13L20 5m-9 7 2 4" stroke="currentColor" strokeWidth="2.35" strokeLinecap="round" strokeLinejoin="round"/></svg></span>VERITY<span className={`-ml-2 ${dark?'text-[#aab8ff]':'text-blue'}`}>.</span></a>
 }
-export function Badge({ children, icon, tone='blue' }: {children:ReactNode; icon?:string; tone?:'blue'|'green'|'amber'|'yellow'|'neutral'}) {
-  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-extrabold ${ {blue:'bg-[#edf1ff] text-blue', green:'bg-[#e5f4ec] text-[#226247]', amber:'bg-[#fff1db] text-[#7d4b18]', yellow:'bg-[#fff7aa] text-[#675900]', neutral:'bg-[#edf0f6] text-muted'}[tone]}`}>{icon && <Icon name={icon} size={14}/>} {children}</span>
+export function Badge({ children, icon, tone='blue' }: {children:ReactNode; icon?:string; tone?:'blue'|'green'|'amber'|'neutral'}) {
+  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-extrabold ${ {blue:'bg-[#edf1ff] text-blue', green:'bg-[#e5f4ec] text-[#226247]', amber:'bg-[#fff1db] text-[#7d4b18]',neutral:'bg-[#edf0f6] text-muted'}[tone]}`}>{icon && <Icon name={icon} size={14}/>} {children}</span>
 }
 export function Heading({ tag,title,children,tone='blue' }: {tag:string;title:string;children?:ReactNode;tone?:'blue'|'sun'}) {
   return <div><p className={`mb-2 flex items-center gap-2 text-xs font-extrabold tracking-[.17em] uppercase ${tone==='sun'?'text-sun-ink':'text-blue'}`}><span className={`size-1.5 rounded-full ${tone==='sun'?'bg-sun-ink':'bg-blue'}`}/>{tag}</p><h2 className="text-[30px] leading-[1.12] font-extrabold tracking-[-.052em] sm:text-[38px]">{title}</h2>{children && <p className="mt-2 max-w-2xl text-base text-muted">{children}</p>}</div>
@@ -56,7 +56,7 @@ export function Empty({title,children,action}: {title:string;children:ReactNode;
   return <div className={`${panel} grid justify-items-start gap-2`}><span className="mb-1 grid size-11 place-items-center rounded-xl bg-[#edf1ff] text-blue"><Icon name="info"/></span><h2 className="text-xl font-extrabold">{title}</h2><p className="text-sm text-muted">{children}</p>{action && <div className="mt-2">{action}</div>}</div>
 }
 export function Select({label,value,onChange,options}: {label:string;value:string;onChange:(v:string)=>void;options:[string,string][]}) {
-  return <label className="grid min-w-0 gap-1.5 text-sm font-bold">{label}<select className={field} value={value} onChange={e=>onChange(e.target.value)}>{options.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
+  return <label className="grid min-w-0 gap-1.5 text-sm font-bold">{label}<select className={field} data-selected={value!==''||undefined} value={value} onChange={e=>onChange(e.target.value)}>{options.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
 }
 export type ActiveFilter = {id:string;label:string;remove:()=>void}
 export function FilterChips({items,reset}: {items:ActiveFilter[];reset:()=>void}) {
@@ -64,11 +64,31 @@ export function FilterChips({items,reset}: {items:ActiveFilter[];reset:()=>void}
   return <div role="group" aria-label="Applied filters" className="flex min-w-0 flex-wrap items-center gap-2"><span className="text-sm font-bold text-muted">Applied:</span>{items.map(item=><button type="button" key={item.id} onClick={item.remove} aria-label={`Remove filter: ${item.label}`} className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-full border border-[#d5dfff] bg-[#eff3ff] px-3 text-left text-sm font-bold text-blue hover:border-blue"><span className="min-w-0">{item.label}</span><Icon name="close" size={14}/></button>)}<button type="button" onClick={reset} className={textLink}>Clear filters</button></div>
 }
 export function FilterButton({count,onClick,className=''}: {count:number;onClick:()=>void;className?:string}) {
-  return <button type="button" aria-haspopup="dialog" className={`${outline} min-h-12 ${className}`} onClick={onClick}><Icon name="filter" size={17} className="text-blue"/> Filters{count>0&&<Badge>{count}</Badge>}</button>
+  return <button type="button" aria-haspopup="dialog" className={`${outline} min-h-12 ${count?'border-[#b4c4ff] text-blue':''} ${className}`} onClick={onClick}><Icon name="filter" size={17} className="text-blue"/> Filters{count>0&&<Badge>{count} active</Badge>}</button>
 }
-export function FilterPanel({title,count,reset,onClose,resultLabel,children}: {title:string;count:number;reset:()=>void;onClose?:()=>void;resultLabel?:string;children:ReactNode}) {
-  const fields=<div className="grid gap-4">{children}<div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2"><button type="button" className={textLink} onClick={reset}>Clear filters</button>{onClose&&<button type="button" className={primary} onClick={onClose}>{resultLabel||'Show results'} <Icon name="arrow" size={16}/></button>}</div></div>
-  return onClose?<Modal title={title} onClose={onClose}>{fields}</Modal>:<aside className={`${panel} hidden lg:block`}><h2 className="mb-4 flex items-center gap-2 border-b border-line pb-3 font-extrabold"><Icon name="filter" size={18} className="text-blue"/> Filters {count>0&&<Badge>{count}</Badge>}</h2>{fields}</aside>
+export function FilterCheck({label,checked,onChange}:{label:string;checked:boolean;onChange:(checked:boolean)=>void}) {
+  return <label className={`flex min-h-11 items-center gap-2 rounded-lg border px-2.5 py-2 text-sm font-bold ${checked?'border-[#8099ee] bg-[#f1f4ff]':'border-line bg-white'}`}><input type="checkbox" className="size-5 shrink-0 accent-blue" checked={checked} onChange={e=>onChange(e.target.checked)}/>{label}</label>
+}
+function FilterDrawer({title,heading,children,footer,onClose}: {title:string;heading:ReactNode;children:ReactNode;footer:ReactNode;onClose:()=>void}) {
+  const ref=useRef<HTMLDialogElement>(null), id=useId()
+  useEffect(()=>{
+    const dialog=ref.current, trigger=document.activeElement, root=document.documentElement, overflow=root.style.overflow
+    if(!dialog)return
+    root.style.overflow='hidden'
+    if(!dialog.open)dialog.showModal()
+    return ()=>{if(dialog.open)dialog.close();root.style.overflow=overflow;if(trigger instanceof HTMLElement&&trigger.isConnected)trigger.focus({preventScroll:true})}
+  },[])
+  return <dialog ref={ref} aria-label={title} onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.currentTarget===e.target)onClose()}} className="fixed inset-y-0 start-auto end-0 m-0 h-dvh max-h-none w-full max-w-[420px] border-0 bg-white p-0 text-ink shadow-2xl backdrop:bg-[#131a35]/60">
+    <div className="flex h-full flex-col" aria-describedby={id}><div className="flex shrink-0 items-center justify-between gap-3 border-b border-line bg-[#f3f6ff] p-4">{heading}<button autoFocus type="button" aria-label="Close filters" onClick={onClose} className="grid size-11 shrink-0 place-items-center rounded-lg border border-line bg-white text-ink hover:border-blue"><Icon name="close" size={20}/></button></div><div className="min-h-0 flex-1 overflow-y-auto overscroll-contain"><p id={id} className="px-4 pt-4 text-sm text-muted">Changes apply as you make them.</p>{children}</div><div className="shrink-0 border-t border-line bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</div></div>
+  </dialog>
+}
+export function FilterPanel({title,count,reset,onClose,resultLabel,children,sticky=true}: {title:string;count:number;reset:()=>void;onClose?:()=>void;resultLabel?:string;children:ReactNode;sticky?:boolean}) {
+  const id=useId()
+  const heading=<div className="flex min-w-0 items-center gap-2.5"><span className="grid size-10 shrink-0 place-items-center rounded-xl border border-[#dce5ff] bg-white text-blue"><Icon name="filter" size={19}/></span><div><h2 id={id} className="text-base leading-tight font-extrabold">{title}</h2><p role="status" className="mt-1 text-sm text-muted">{count?`${count} active`:'No filters applied'}</p></div></div>
+  const fields=<div className="grid min-w-0 gap-3 p-4 [&_select[data-selected]]:border-[#8099ee] [&_select[data-selected]]:bg-[#f1f4ff] [&_select]:text-sm">{children}</div>
+  const clear=<button type="button" disabled={!count} className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-extrabold text-blue hover:underline disabled:text-muted disabled:no-underline" onClick={reset}>Clear all</button>
+  return onClose?<FilterDrawer title={title} heading={heading} onClose={onClose} footer={<div className="flex flex-wrap justify-between gap-2">{clear}<button type="button" className={primary} onClick={onClose}>{resultLabel||'Show results'} <Icon name="arrow" size={16}/></button></div>}>{fields}</FilterDrawer>:
+    <aside aria-labelledby={id} className={`hidden min-w-0 flex-col rounded-2xl border border-line bg-white shadow-[0_8px_24px_-18px_#20306d70] lg:flex ${sticky?'sticky top-4 max-h-[calc(100dvh-2rem)]':''}`}><header className="shrink-0 rounded-t-2xl border-b border-line bg-[#f3f6ff] p-3">{heading}</header><div className="min-h-0 overflow-y-auto overscroll-contain">{fields}</div><div className="shrink-0 border-t border-line px-3 py-1">{clear}</div></aside>
 }
 export function Logo({ b, large=false }: {b:Business;large?:boolean}) {
   return <span aria-hidden="true" className={`grid shrink-0 place-items-center rounded-xl font-extrabold ${large?'size-16 text-3xl sm:size-[76px]':'size-12 text-xl'} ${b.tint}`}>{b.mark}</span>

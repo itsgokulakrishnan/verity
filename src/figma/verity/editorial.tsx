@@ -1,14 +1,8 @@
 import { useState } from 'react'
-import { Badge, Empty, field, Heading, Icon, outline, Page, panel, primary, shell, textLink } from './ui'
+import { Badge, Empty, field, Heading, Icon, outline, Page, panel, primary, shell, Stars, textLink } from './ui'
+import aboutEditorial from './about-editorial.webp'
 
 const docs:Record<string,{tag:string;title:string;intro:string;cards:[string,string,string][]}> = {
-  how:{tag:'Know before you choose',title:'How VERITY works',intro:'Start with a question, look at the experiences people have shared, and decide what matters most to you.',cards:[
-    ['search','1. Find the business','Search for a brand name, domain or category. Confirm the location and website so you know you’re reading about the right business.'],
-    ['file','2. Read customer experiences','Open individual reviews, look for purchase verification and read updates. A verified purchase does not make an opinion more factual.'],
-    ['compare','3. Compare like with like','Compare businesses in the same industry. Look at the response counts next to each rating and treat small samples cautiously.'],
-    ['shield','4. Make an informed decision','Use what you find alongside the seller’s own terms, other independent sources, and what matters to you.'],
-    ['chat','Ask VERITY · planned','A future assistant could help find relevant review topics. It is not available in this preview.'],
-  ]},
   trust:{tag:'Our standards',title:'Trust & Transparency Centre',intro:'See how ratings and verification indicators are meant to work, and what each indicator can and cannot tell you.',cards:[
     ['users','Review integrity','Write from first-hand experience. A future moderation process would assess spam, conflicts of interest and privacy concerns without judging the reviewer’s opinion.'],
     ['shield','Business identity','An identity check is about who operates a business or domain. It isn’t a recommendation or a guarantee of future service.'],
@@ -16,12 +10,6 @@ const docs:Record<string,{tag:string;title:string;intro:string;cards:[string,str
     ['trend','Rating calculations','The overall rating is the arithmetic mean of the listed reviews. Each experience rating averages only reviews that supplied it. Review counts show how much evidence is available.'],
     ['heart','Platform independence','Businesses should not be able to pay for higher ratings or the removal of legitimate criticism. Business responses are separate from customer feedback.'],
     ['info','Privacy and reporting','Remove personal and payment details before sharing anything. Use Report a review to preview the reporting flow. No reports are sent from this demo.'],
-  ]},
-  about:{tag:'About VERITY',title:'Better information for Indian consumers',intro:'VERITY is an India-first concept for finding out what happened after someone clicked buy, booked a service, or needed help.',cards:[
-    ['shield','Our mission','Help consumers make informed decisions with clear research tools and customer experiences that show their context.'],
-    ['globe','Our vision','Make it easier to research both familiar brands and independent businesses across India.'],
-    ['people','Our principles','Keep customer opinion, purchase evidence and business identity distinct. Show where coverage is limited rather than guessing.'],
-    ['pin','Built around Indian experiences','From PIN-code delivery to UPI refunds and locally operated services, the words and categories should reflect how people in India shop.'],
   ]},
   guidelines:{tag:'Community standards',title:'Review Guidelines',intro:'Share information that is fair, relevant and useful to another consumer.',cards:[
     ['edit','Write from experience','Review a purchase or interaction you personally experienced. Do not impersonate others or copy an existing review.'],
@@ -43,22 +31,76 @@ const docs:Record<string,{tag:string;title:string;intro:string;cards:[string,str
     ['info','No VERITY preference cookies','This prototype keeps preferences in memory and does not set analytics or advertising cookies. The surrounding host may have a separate policy.'],
     ['clock','Session only','Your settings reset on refresh. Cookie preferences demonstrates how the opt-in controls could look in a live product.'],
   ]},
-  'for-businesses':{tag:'VERITY for businesses',title:'Build trust by listening to customers',intro:'A preview of how businesses could collect honest customer feedback, reply to concerns, and use the evidence to improve.',cards:[
-    ['chat','Review collection','Invite all customers to share honest feedback without incentives or positive-only requests.'],
-    ['users','Manage customer feedback','Respond publicly and explain what happens next without exposing customer details.'],
-    ['shield','Purchase verification','Connect eligible transactions to reviews to make purchase evidence easier to understand.'],
-    ['trend','Business intelligence','See customer-reported themes around quality, delivery, support and issue resolution.'],
-    ['screen','Review widgets · planned','Present customer experiences with context and a link back to the business profile.'],
-    ['globe','Integrations · planned','Shopify, WooCommerce and custom website integrations are future concepts, not connected tools.'],
-  ]},
+}
+const principles=[
+  ['chat','Experience first','Read what people say happened, including what went well, what didn’t, and what changed after they left a review.'],
+  ['file','Evidence in context','A purchase indicator and a business identity check answer different questions. Neither makes a review an endorsement.'],
+  ['shield','Clear about the gaps','A small review sample or a missing listing says little on its own. VERITY doesn’t turn missing evidence into a safety verdict.'],
+]
+const steps=[
+  ['search','Find the right listing','Search by business name, domain, product model, or service provider. Check location and model details so you’re reading about the right thing.','Search the directory','/search'],
+  ['file','Read beyond the rating','Look at the review count and read both positive and critical experiences. Check whether reviewers mention the same issue and whether it was resolved.','Read a sample review feed','/business/kaaru/reviews'],
+  ['compare','Compare similar options','Put up to four listings from the same category side by side. Compare the details you care about, such as durability, refunds, or arrival times.','Open comparison','/compare'],
+  ['chat','Follow the sources','Ask VERITY finds relevant excerpts in the available reviews and links to the originals. If there isn’t enough matching evidence, it says so.','Try Ask VERITY','/ask'],
+]
+const businessPractice=[
+  ['users','Invite everyone','Ask all customers for honest feedback. Don’t single out happy customers or offer rewards for positive reviews.'],
+  ['chat','Respond without exposing details','Acknowledge the concern and explain what comes next. Keep payment, order, and personal details out of public replies.'],
+  ['trend','Look for recurring problems','Notice patterns in delivery, support, or refunds. A reply tells people you responded; only the customer can confirm they consider the issue resolved.'],
+]
+function PreviewNote() {
+  return <div className={`${shell} flex items-start gap-2 py-6 text-sm text-muted`}><Icon name="info" size={17} className="mt-0.5 shrink-0 text-blue"/><p>VERITY is a prototype. Listings and reviews are fictional; no enquiries are sent or purchases verified.</p></div>
+}
+function AboutStory() {
+  const [imageFailed,setImageFailed]=useState(false)
+  return <>
+    <section className="border-b border-sun-line bg-cream"><div className={`${shell} grid items-center gap-7 py-8 sm:py-12 md:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] lg:gap-12`}>
+      <div><p className="inline-flex items-center gap-2 border-b-2 border-sun pb-1.5 text-sm font-extrabold"><Icon name="pin" size={16}/> About VERITY</p><h1 className="mt-4 text-4xl leading-none font-extrabold tracking-[-.065em] sm:text-5xl lg:text-[clamp(3.5rem,6vw,5.8rem)]">Good decisions start with better questions.</h1><p className="mt-5 max-w-lg text-base leading-7 text-muted sm:text-lg">We’re building an India-first consumer research preview for the questions a star rating can’t answer.</p><a href="#/how" className={`${textLink} mt-3`}>See how VERITY works <Icon name="arrow" size={17}/></a></div>
+      <figure className="min-w-0 overflow-hidden rounded-[1.5rem] border border-sun-line bg-sun-soft"><div className="aspect-[4/3] overflow-hidden">{imageFailed?<div className="grid h-full place-content-center justify-items-center gap-3 p-5 text-center text-sun-ink"><Icon name="image" size={32}/><p className="text-sm font-bold">Editorial image unavailable</p></div>:<img src={aboutEditorial} alt="Two people at a table looking at a phone together" width={1200} height={900} onError={()=>setImageFailed(true)} className="h-full w-full object-cover"/>}</div><figcaption className="flex items-center gap-2 px-4 py-3 text-sm font-bold text-sun-ink"><Icon name="chat" size={16}/> Built around everyday decisions in India</figcaption></figure>
+    </div></section>
+    <section className={`${shell} grid gap-6 py-10 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] sm:py-14`}><div><Heading tag="Why we’re building it" title="The details are local." tone="sun">Can the retailer deliver to your PIN code? How long did a UPI refund take? Did the technician arrive when they said they would? That’s what makes a review worth reading.</Heading><a href="#/discover" className={`${textLink} mt-2`}>Explore the directory <Icon name="arrow" size={16}/></a></div><dl className="border-y border-line">{principles.map(([icon,title,body])=><div key={title} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 border-b border-line py-4 last:border-0"><Icon name={icon} className="mt-1 text-sun-ink" size={20}/><div><dt className="text-lg font-extrabold">{title}</dt><dd className="mt-1 text-sm leading-6 text-muted">{body}</dd></div></div>)}</dl></section>
+    <PreviewNote/>
+  </>
+}
+function HowStory() {
+  const [current,setCurrent]=useState(0)
+  const [icon,title,body,label,to]=steps[current]
+  return <div className="bg-[#f0f3ff]">
+    <section className={`${shell} py-9 sm:py-12`}><header className="mx-auto max-w-3xl text-center"><p className="text-sm font-extrabold text-blue">How VERITY works</p><h1 className="mt-3 text-4xl leading-none font-extrabold tracking-[-.06em] sm:text-6xl">From a question to a shortlist.</h1><p className="mx-auto mt-4 max-w-xl text-base leading-7 text-muted">Follow four steps to make sense of customer reviews. Start anywhere.</p></header>
+      <div className="mx-auto mt-7 grid max-w-5xl gap-3 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.55fr)]">
+        <ol aria-label="Walkthrough steps" className="grid grid-cols-2 gap-2 md:grid-cols-1">{steps.map(([stepIcon,stepTitle],i)=><li key={stepTitle}><button type="button" onClick={()=>setCurrent(i)} aria-current={current===i?'step':undefined} aria-controls="walkthrough-detail" className="flex h-full min-h-14 w-full items-center gap-2 rounded-xl border border-[#cad4fb] bg-white px-2.5 py-2 text-left text-sm font-extrabold hover:border-blue aria-[current=step]:border-blue aria-[current=step]:bg-blue aria-[current=step]:text-white sm:gap-3 sm:px-3"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-sun-soft text-sun-ink">{String(i+1).padStart(2,'0')}</span><Icon name={stepIcon} size={18} className="hidden shrink-0 sm:block"/><span>{stepTitle}</span></button></li>)}</ol>
+        <section id="walkthrough-detail" aria-live="polite" className="flex min-h-64 flex-col items-start rounded-2xl border border-[#cad4fb] bg-white p-5 sm:p-7"><div className="flex w-full items-center justify-between gap-2"><span className="grid size-11 place-items-center rounded-xl bg-[#edf1ff] text-blue"><Icon name={icon}/></span><p className="text-sm font-bold text-muted">Step {current+1} of {steps.length}</p></div><h2 className="mt-4 text-2xl font-extrabold tracking-tight">{title}</h2><p className="mt-2 mb-4 max-w-xl leading-7 text-muted">{body}</p><a href={`#${to}`} className={`${primary} mt-auto`}>{label} <Icon name="arrow" size={17}/></a></section>
+      </div>
+    </section>
+    <aside className="border-y border-line bg-white"><div className={`${shell} flex flex-wrap items-center justify-between gap-3 py-6`}><div><h2 className="text-lg font-extrabold">Evidence is not an endorsement.</h2><p className="mt-1 max-w-2xl text-sm leading-6 text-muted">Identity indicators are about who operates a business. Purchase indicators are about the transaction. Neither validates a customer’s opinion.</p></div><a href="#/trust" className={outline}>Read how indicators work <Icon name="arrow" size={16}/></a></div></aside>
+    <PreviewNote/>
+  </div>
+}
+const businessPaths=[
+  ['file','Not listed yet?','Preview a request to add your business to the directory.','Request a listing','/request-listing?type=business'],
+  ['home','Already listed?','Preview a claim enquiry. It won’t grant access or change the listing.','Preview a claim enquiry','/contact?topic=Claim%20a%20business'],
+]
+function BusinessStory() {
+  return <>
+    <section className="relative isolate overflow-hidden bg-[#17234a] text-white">
+      <svg viewBox="0 0 640 430" aria-hidden="true" className="pointer-events-none absolute -end-12 -top-12 -z-10 w-[min(55rem,100%)] text-[#748bd5]" fill="none"><g stroke="currentColor" opacity=".5"><ellipse cx="480" cy="200" rx="223" ry="124" transform="rotate(-33 480 200)"/><ellipse cx="480" cy="200" rx="255" ry="150" transform="rotate(-33 480 200)"/><ellipse cx="480" cy="200" rx="287" ry="176" transform="rotate(-33 480 200)" strokeDasharray="3 8"/></g></svg>
+      <div className={`${shell} grid items-center gap-6 py-10 sm:py-14 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-14`}><div><p className="text-sm font-extrabold text-sun">VERITY for Businesses</p><h1 className="mt-3 text-4xl leading-none font-extrabold tracking-[-.065em] sm:text-5xl lg:text-[clamp(3.4rem,5.5vw,5.1rem)]">Feedback is part of the customer experience.</h1><p className="mt-4 max-w-lg text-base leading-7 text-[#e1e8ff] sm:text-lg">See how public reviews can help your team spot recurring problems and show customers what happens next.</p><a href="#/business/kaaru" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg bg-sun px-4 text-sm font-extrabold text-ink hover:bg-sun-soft focus-visible:outline-white">View a sample profile <Icon name="arrow" size={17}/></a></div><figure className="min-w-0 rounded-2xl border border-[#7e93d8] bg-[#233362] p-4 sm:p-5"><figcaption className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm font-extrabold"><span>Kaaru Market</span><span className="text-[#e1e8ff]">Fictional example</span></figcaption><blockquote className="rounded-xl bg-white p-4 text-ink"><Stars rating={3} size={16}/><p className="mt-2 font-extrabold">“The return took longer than expected”</p></blockquote><div className="ms-4 mt-2 rounded-xl bg-[#eaf0ff] p-4 text-ink sm:ms-8"><p className="text-sm font-extrabold text-blue">Example business reply</p><p className="mt-1 text-sm leading-6 text-muted">We’re sorry you had to follow up twice. We’ll make the refund timeline clearer in the return confirmation.</p></div></figure></div>
+    </section>
+    <section className={`${shell} py-9 sm:py-12`}><Heading tag="Listing options" title="Is your business on VERITY?"/><div className="mt-4 grid gap-3 md:grid-cols-2">{businessPaths.map(([icon,title,copy,label,to],i)=><article key={title} className={`flex flex-col items-start rounded-2xl border p-5 sm:p-7 ${i?'border-line bg-white':'border-sun-line bg-sun-soft'}`}><Icon name={icon} size={23} className={i?'text-blue':'text-sun-ink'}/><h3 className="mt-3 text-xl font-extrabold">{title}</h3><p className="mt-2 mb-2 text-sm leading-6 text-muted">{copy}</p><a href={`#${to}`} className={`${textLink} mt-auto`}>{label} <Icon name="arrow" size={16}/></a></article>)}</div></section>
+    <section className="border-y border-line bg-white"><div className={`${shell} grid items-start gap-5 py-8 md:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)]`}><Heading tag="Review practice" title="Make feedback useful to everyone."/><div className="divide-y divide-line border-y border-line">{businessPractice.map(([icon,title,body])=><details className="group" key={title}><summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 text-sm font-extrabold [&::-webkit-details-marker]:hidden"><Icon name={icon} size={18} className="shrink-0 text-blue"/><span className="flex-1">{title}</span><Icon name="down" size={17} className="shrink-0 text-blue group-open:rotate-180"/></summary><p className="pb-4 ps-8 text-sm leading-6 text-muted">{body}</p></details>)}</div></div></section>
+    <PreviewNote/>
+  </>
 }
 export function Editorial({id}: {id:string}) {
+  if(id==='about')return <AboutStory/>
+  if(id==='how')return <HowStory/>
+  if(id==='for-businesses')return <BusinessStory/>
   const doc=docs[id]
   if(!doc)return null
-  const business=id==='for-businesses', legal=['terms','privacy','cookies'].includes(id)
-  return <><Page tag={doc.tag} title={doc.title}>{doc.intro}</Page><div className={`${shell} py-9`}><div className={`grid gap-4 ${legal?'max-w-3xl':'md:grid-cols-2 lg:grid-cols-3'}`}>{doc.cards.map(([icon,title,text])=><article key={title} className={panel}><span className="grid size-11 place-items-center rounded-xl bg-[#edf1ff] text-blue"><Icon name={icon}/></span><h2 className="mt-3 text-xl font-extrabold">{title}</h2><p className="mt-2 text-sm leading-6 text-muted">{text}</p></article>)}</div><div className="mt-5 flex flex-wrap gap-2">{business?<><a href="#/contact?topic=Business%20registration" className={primary}>Register a business <Icon name="arrow" size={17}/></a><a href="#/contact?topic=Claim%20a%20business" className={outline}>Claim a business</a></>:id==='cookies'?<a href="#/preferences" className={primary}>Cookie preferences</a>:id==='trust'?<><a href="#/guidelines" className={primary}>Review Guidelines</a><a href="#/contact?topic=Report%20a%20review" className={outline}>Report a review</a></>:<a href={id==='guidelines'?'#/write':legal?'#/help':'#/discover'} className={outline}>{id==='guidelines'?'Write a review':legal?'Help Centre':'Discover businesses'} <Icon name="arrow" size={16}/></a>}</div></div></>
+  const legal=['terms','privacy','cookies'].includes(id)
+  return <><Page tag={doc.tag} title={doc.title}>{doc.intro}</Page><div className={`${shell} py-9`}><div className={`grid gap-4 ${legal?'max-w-3xl':'md:grid-cols-2 lg:grid-cols-3'}`}>{doc.cards.map(([icon,title,text])=><article key={title} className={panel}><span className="grid size-11 place-items-center rounded-xl bg-[#edf1ff] text-blue"><Icon name={icon}/></span><h2 className="mt-3 text-xl font-extrabold">{title}</h2><p className="mt-2 text-sm leading-6 text-muted">{text}</p></article>)}</div><div className="mt-5 flex flex-wrap gap-2">{id==='cookies'?<a href="#/preferences" className={primary}>Cookie preferences</a>:id==='trust'?<><a href="#/guidelines" className={primary}>Review Guidelines</a><a href="#/contact?topic=Report%20a%20review" className={outline}>Report a review</a></>:<a href={id==='guidelines'?'#/write':legal?'#/help':'#/discover'} className={outline}>{id==='guidelines'?'Write a review':legal?'Help Centre':'Discover businesses'} <Icon name="arrow" size={16}/></a>}</div></div></>
 }
-export const editorialRoutes=Object.keys(docs)
+export const editorialRoutes=['about','how','for-businesses',...Object.keys(docs)]
 const help = [
   {id:'verification', group:'Reviews & evidence', title:'What does verified purchase mean?', summary:'Understand purchase evidence and how it differs from business identity.', parts:[['Purchase evidence','A verified purchase indicator means there was enough information to link a transaction with the review. It does not validate every claim.'],['Business identity','Identity verification is a different check. It links a profile with a business or domain, but doesn’t confirm the quality of service.'],['Using this preview','All verification indicators on sample entries are illustrative. Evidence selected in the demo is not verified.']]},
   {id:'refunds', group:'Research tools', title:'Where can I read about refunds?', summary:'Find refund ratings, filter review text and look at resolution updates.', parts:[['Check the business profile','Open Insights for the Refunds experience rating, if any reviews supplied it. The response count shows how much information that rating is based on.'],['Read the review detail','Search for “refund” in the Reviews tab. Open individual reviews to check whether the business replied and if the customer confirmed a resolution.'],['Check the published policy','A review is one customer’s report. Check the business’s own refund and cancellation policy before buying.']]},
