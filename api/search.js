@@ -52,6 +52,7 @@ export default async function handler(request, response) {
         SELECT company_slug,
                COUNT(*) FILTER (WHERE verification_status = 'verified') AS verified_review_count
         FROM reviews
+        WHERE moderation_status = 'published'
         GROUP BY company_slug
       ) verified ON verified.company_slug = c.slug
       WHERE c.is_sample = FALSE
@@ -65,6 +66,7 @@ export default async function handler(request, response) {
              OR (${scope} = 'reviews' AND EXISTS (
                SELECT 1 FROM reviews matching
                WHERE matching.company_slug = c.slug
+                 AND matching.moderation_status = 'published'
                  AND (matching.title ILIKE ${searchPattern} OR matching.body ILIKE ${searchPattern})
              )))
         AND c.rating >= ${minRating}

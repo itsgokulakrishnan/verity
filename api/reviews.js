@@ -16,6 +16,7 @@ export default async function handler(request, response) {
         FROM reviews r
         JOIN companies c ON c.slug = r.company_slug
         WHERE c.is_sample = FALSE AND c.listing_status = 'published'
+          AND r.moderation_status = 'published'
         ORDER BY r.created_at DESC
         LIMIT ${limit}
       `;
@@ -29,6 +30,7 @@ export default async function handler(request, response) {
             SELECT r.id FROM reviews r
             JOIN companies c ON c.slug = r.company_slug
             WHERE c.is_sample = FALSE AND c.listing_status = 'published'
+              AND r.moderation_status = 'published'
             ORDER BY r.created_at DESC LIMIT ${limit}
           )
         ORDER BY created_at

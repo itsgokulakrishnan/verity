@@ -13,6 +13,7 @@ export default async function handler(request, response) {
       JOIN companies c ON c.slug = r.company_slug
       WHERE r.company_slug = ${request.query.slug}
         AND c.is_sample = FALSE AND c.listing_status = 'published'
+        AND r.moderation_status = 'published'
       ORDER BY r.created_at DESC
     `;
     const mediaTable = await sql`SELECT to_regclass('public.platform_public_review_media')::text AS table_name`;
@@ -23,6 +24,7 @@ export default async function handler(request, response) {
       JOIN reviews r ON r.id = media.consumer_review_id
       WHERE media.status = 'published' AND media.scan_status = 'clean'
         AND r.company_slug = ${request.query.slug}
+        AND r.moderation_status = 'published'
       ORDER BY media.created_at
     `;
     const byReview = new Map();

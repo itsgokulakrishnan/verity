@@ -11,7 +11,8 @@ export default async function handler(request, response) {
              (c.verified AND (c.verification_expires_at IS NULL OR c.verification_expires_at > NOW())) AS verified,
              c.mark, c.description,
              (SELECT COUNT(*) FROM reviews r
-              WHERE r.company_slug = c.slug AND r.verification_status = 'verified') AS verified_review_count
+              WHERE r.company_slug = c.slug AND r.verification_status = 'verified'
+                AND r.moderation_status = 'published') AS verified_review_count
       FROM companies c
       WHERE c.is_sample = FALSE AND c.listing_status = 'published'
       ORDER BY review_count DESC
