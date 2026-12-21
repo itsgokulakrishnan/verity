@@ -39,6 +39,15 @@ test('homepage search supports suggestions and submitted searches', async ({ pag
   await expect(page).toHaveURL(/#\/search\?q=Kaaru/);
 });
 
+test('homepage business cards show illustrative brand logos', async ({ page }) => {
+  await page.goto(base);
+
+  const discovery = page.getByRole('heading', { name: 'Find businesses worth a closer look' }).locator('xpath=../../..');
+  for (const business of ['Kaaru Market', 'Loom Lane', 'Mitti & More', 'Gul Studio']) {
+    await expect(discovery.getByRole('img', { name: `Illustrative logo for ${business}` })).toBeVisible();
+  }
+});
+
 test('homepage collections and website comparison links work', async ({ page }) => {
   await page.goto(base);
 

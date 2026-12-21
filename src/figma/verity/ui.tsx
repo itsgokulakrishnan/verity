@@ -91,7 +91,7 @@ export function FilterPanel({title,count,reset,onClose,resultLabel,children,stic
     <aside aria-labelledby={id} className={`hidden min-w-0 flex-col rounded-2xl border border-line bg-white shadow-[0_8px_24px_-18px_#20306d70] lg:flex ${sticky?'sticky top-4 max-h-[calc(100dvh-2rem)]':''}`}><header className="shrink-0 rounded-t-2xl border-b border-line bg-[#f3f6ff] p-3">{heading}</header><div className="min-h-0 overflow-y-auto overscroll-contain">{fields}</div><div className="shrink-0 border-t border-line px-3 py-1">{clear}</div></aside>
 }
 export function Logo({ b, large=false }: {b:Business;large?:boolean}) {
-  return <span aria-hidden="true" className={`grid shrink-0 place-items-center rounded-xl font-extrabold ${large?'size-16 text-3xl sm:size-[76px]':'size-12 text-xl'} ${b.tint}`}>{b.mark}</span>
+  return <span role="img" aria-label={`Illustrative logo for ${b.name}`} className={`relative grid shrink-0 place-items-center overflow-hidden rounded-xl font-extrabold ${large?'size-16 text-3xl sm:size-[76px]':'size-12 text-base'} ${b.tint}`}><span>{b.mark}</span><span aria-hidden="true" className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full border-2 border-white bg-white text-blue"><Icon name={getCategory(b.category)?.icon||'home'} size={12}/></span></span>
 }
 const ratingTones = {
   none:{fill:'bg-[#647087]',ink:'text-muted',surface:'bg-[#eef0f5]',onFill:'text-white'},

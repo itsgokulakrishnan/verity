@@ -9,20 +9,20 @@ export const categories = [
 type Category = typeof categories[number]
 export type Business = { id: string; name: string; category: string; sub: string; city: string; site: string; mark: string; tint: string; verified: boolean; description: string }
 const businessRows: [string, string, string, number, string, string, string, boolean, string][] = [
-  ['kaaru','Kaaru Market','shopping',0,'Bengaluru','K','bg-[#eedfff] text-[#522e83]',true,'An online marketplace for homeware, stationery and gifts by independent Indian makers.'],
-  ['loom','Loom Lane','shopping',1,'Jaipur','L','bg-[#ffeadb] text-[#8d421b]',true,'A Jaipur-based label offering everyday cotton clothing and hand-finished accessories.'],
-  ['mitti','Mitti & More','shopping',0,'Delhi','M','bg-[#dcf2e7] text-[#205d49]',true,'An online store for everyday essentials and small-batch gifts.'],
-  ['gul','Gul Studio','shopping',1,'Mumbai','G','bg-[#ffe3ee] text-[#872950]',false,'An independent shop for bags and accessories.'],
-  ['raasta','Raasta Trips','travel',0,'Pune','R','bg-[#dfe9ff] text-[#213b90]',true,'An online booking service for domestic breaks, stays and rail itineraries.'],
-  ['safar','Safar Stories','travel',1,'Delhi','S','bg-[#ffecd9] text-[#804617]',false,'A small operator offering guided weekend trips across northern India.'],
-  ['nivesh','Nivesh Desk','finance',0,'Mumbai','N','bg-[#def2d9] text-[#325b25]',true,'A personal budgeting service with expense tracking and planning tools.'],
-  ['rupee','Rupee Relay','finance',1,'Bengaluru','₹','bg-[#dcebff] text-[#254481]',false,'A payment-tracking service for independent sellers.'],
-  ['byte','Byte Bazar','technology',0,'Hyderabad','B','bg-[#172343] text-white',true,'An online retailer for refurbished laptops and everyday electronics.'],
-  ['cloud','Cloud Kosh','technology',1,'Pune','C','bg-[#ebdfff] text-[#543581]',true,'A cloud storage and document-sharing service for small teams.'],
-  ['aangan','Aangan Living','home',0,'Jaipur','A','bg-[#fce6d8] text-[#754426]',true,'A furniture and décor studio with delivery across selected Indian cities.'],
-  ['ghar','Ghar Saaf','home',1,'Delhi','G','bg-[#dff2e8] text-[#245d4a]',false,'A booking service for home cleaning in the Delhi NCR region.'],
-  ['neem','Neem & Nadi','wellness',0,'Mumbai','N','bg-[#e8f0d5] text-[#3f5d2b]',true,'An online store selling everyday wellness and self-care essentials.'],
-  ['saans','Saans Studio','wellness',1,'Bengaluru','S','bg-[#ffe8ed] text-[#7c3647]',false,'A studio offering online and in-person mobility and breathing classes.'],
+  ['kaaru','Kaaru Market','shopping',0,'Bengaluru','KM','bg-[#eedfff] text-[#522e83]',true,'An online marketplace for homeware, stationery and gifts by independent Indian makers.'],
+  ['loom','Loom Lane','shopping',1,'Jaipur','LL','bg-[#ffeadb] text-[#8d421b]',true,'A Jaipur-based label offering everyday cotton clothing and hand-finished accessories.'],
+  ['mitti','Mitti & More','shopping',0,'Delhi','MM','bg-[#dcf2e7] text-[#205d49]',true,'An online store for everyday essentials and small-batch gifts.'],
+  ['gul','Gul Studio','shopping',1,'Mumbai','GS','bg-[#ffe3ee] text-[#872950]',false,'An independent shop for bags and accessories.'],
+  ['raasta','Raasta Trips','travel',0,'Pune','RT','bg-[#dfe9ff] text-[#213b90]',true,'An online booking service for domestic breaks, stays and rail itineraries.'],
+  ['safar','Safar Stories','travel',1,'Delhi','SS','bg-[#ffecd9] text-[#804617]',false,'A small operator offering guided weekend trips across northern India.'],
+  ['nivesh','Nivesh Desk','finance',0,'Mumbai','ND','bg-[#def2d9] text-[#325b25]',true,'A personal budgeting service with expense tracking and planning tools.'],
+  ['rupee','Rupee Relay','finance',1,'Bengaluru','RR','bg-[#dcebff] text-[#254481]',false,'A payment-tracking service for independent sellers.'],
+  ['byte','Byte Bazar','technology',0,'Hyderabad','BB','bg-[#172343] text-white',true,'An online retailer for refurbished laptops and everyday electronics.'],
+  ['cloud','Cloud Kosh','technology',1,'Pune','CK','bg-[#ebdfff] text-[#543581]',true,'A cloud storage and document-sharing service for small teams.'],
+  ['aangan','Aangan Living','home',0,'Jaipur','AL','bg-[#fce6d8] text-[#754426]',true,'A furniture and décor studio with delivery across selected Indian cities.'],
+  ['ghar','Ghar Saaf','home',1,'Delhi','GS','bg-[#dff2e8] text-[#245d4a]',false,'A booking service for home cleaning in the Delhi NCR region.'],
+  ['neem','Neem & Nadi','wellness',0,'Mumbai','NN','bg-[#e8f0d5] text-[#3f5d2b]',true,'An online store selling everyday wellness and self-care essentials.'],
+  ['saans','Saans Studio','wellness',1,'Bengaluru','SS','bg-[#ffe8ed] text-[#7c3647]',false,'A studio offering online and in-person mobility and breathing classes.'],
 ]
 export const businesses: Business[] = businessRows.map(([id,name,category,sub,city,mark,tint,verified,description]) => ({id,name,category,sub: categories.find(c => c.id === category)!.subs[sub],city,site:`${id === 'kaaru' ? 'kaarumarket' : name.toLowerCase().replace(/[^a-z]/g, '')}.example`,mark,tint,verified,description}))
 export const dimensions = ['Quality', 'Value for money', 'Delivery', 'Customer support', 'Refunds'] as const
@@ -84,6 +84,7 @@ export let seed: Review[] = staticSeed
     verifiedReviewCount?: number | string
     claimed?: boolean
     verified?: boolean
+    mark?: string
   }
 
   type LiveReview = {
@@ -148,7 +149,7 @@ export let seed: Review[] = staticSeed
             sub: exportSubcategory(category),
             city,
             site: domain,
-            mark: name.replace(/[^A-Za-z0-9]/g, '').slice(0, 1).toUpperCase(),
+            mark: String(company.mark || name.split(/\s+/).map(part => part[0]).join('')).slice(0, 2).toUpperCase(),
             tint: tintOptions[index % tintOptions.length],
             verified: Boolean(company.claimed || company.verified),
             description: String(company.description || 'Independent business profile and customer experience information.'),
