@@ -1,14 +1,67 @@
-import {test,expect} from '@playwright/test';
-const base='http://127.0.0.1:5174';
-for(const width of [320,375,390,768,1024,1440,1920])test(`India homepage fits ${width}px`,async({page})=>{
- await page.setViewportSize({width,height:1000});const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(base);await expect(page.getByRole('heading',{level:1})).toContainText('Your next choice.');await expect(page.locator('.v-card-grid')).toHaveCount(2);for(const image of await page.locator('.v-product-image img').all()){await image.scrollIntoViewIfNeeded();await expect.poll(()=>image.evaluate(i=>(i as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);}expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(errors).toEqual([]);await page.evaluate(()=>scrollTo(0,0));if([390,1440].includes(width))await page.screenshot({path:`/tmp/verity-india-${width}.png`,fullPage:true});
+import { test, expect } from '@playwright/test';
+
+const base = 'http://127.0.0.1:5174';
+
+for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
+  test(`active homepage fits ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    const pageErrors: string[] = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+
+    await page.goto(base);
+
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('See beyond');
+    await expect(page.getByRole('heading', { name: 'Explore by category' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Find businesses worth a closer look' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Latest customer experiences' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    expect(pageErrors).toEqual([]);
+
+    if ([390, 1440].includes(width)) {
+      await page.evaluate(() => scrollTo(0, 0));
+      await page.screenshot({ path: `/tmp/verity-homepage-${width}.png`, fullPage: true });
+    }
+  });
+}
+
+test('homepage search supports suggestions and submitted searches', async ({ page }) => {
+  await page.goto(base);
+
+  const input = page.getByRole('combobox', {
+    name: 'Search businesses, products, services, or websites',
+  });
+  await input.fill('Kaaru');
+
+  await expect(page.getByRole('listbox', { name: 'Search suggestions' })).toBeVisible();
+  await expect(page.getByRole('option', { name: /Kaaru Market/ })).toBeVisible();
+
+  await input.press('Enter');
+  await expect(page).toHaveURL(/#\/search\?q=Kaaru/);
 });
-test('grouped autocomplete, scopes, keyboard selection, clear and empty state',async({page})=>{
- await page.goto(base);const input=page.getByRole('combobox',{name:'Search businesses, categories, or websites'});await input.focus();for(const group of ['Businesses','Categories'])await expect(page.getByRole('group',{name:group,exact:true})).toBeVisible();await input.fill('Raag');await input.press('ArrowDown');await input.press('Enter');await expect(page).toHaveURL(/\/search\?q=Raag%20Audio&tab=businesses/);await expect(page.locator('.sr-result h3')).toContainText('Raag Audio');await page.getByRole('combobox',{name:'Search businesses, categories, or websites'}).fill('interior');await page.getByLabel('Search type').selectOption('Categories');await expect(page.getByRole('option',{name:/Interior Design/})).toBeVisible();await page.getByRole('button',{name:'Clear search'}).click();await expect(page.getByRole('combobox',{name:'Search businesses, categories, or websites'})).toHaveValue('');await page.getByLabel('Search type').selectOption('Businesses');await page.getByRole('combobox',{name:'Search businesses, categories, or websites'}).fill('no-matches-here');await expect(page.locator('.v-search-empty')).toContainText('No sample matches');await page.getByRole('combobox',{name:'Search businesses, categories, or websites'}).press('Escape');await expect(page.getByRole('combobox',{name:'Search businesses, categories, or websites'})).toHaveAttribute('aria-expanded','false');await page.getByRole('combobox',{name:'Search businesses, categories, or websites'}).fill('coffee');await page.getByRole('button',{name:'Submit search'}).click();await expect(page).toHaveURL(/\/search\?q=coffee&tab=businesses/);
+
+test('homepage collections and website comparison links work', async ({ page }) => {
+  await page.goto(base);
+
+  await page.getByRole('button', { name: 'Highly rated' }).click();
+  await expect(page.getByRole('button', { name: 'Highly rated' })).toHaveAttribute('aria-pressed', 'true');
+
+  await page.getByRole('button', { name: 'Recently reviewed' }).click();
+  await expect(page.getByRole('button', { name: 'Recently reviewed' })).toHaveAttribute('aria-pressed', 'true');
+
+  await page.getByRole('link', { name: /Check a website/i }).last().click();
+  await expect(page).toHaveURL(/#\/checker$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('website');
 });
-test('bookmarks persist, future routes are honest, and menus work on mobile',async({page})=>{
- await page.goto(base);await page.getByRole('button',{name:'Save Raag Audio',exact:true}).click();await page.reload();await expect(page.getByRole('button',{name:'Unsave Raag Audio'})).toHaveAttribute('aria-pressed','true');await page.getByRole('link',{name:'Check a Website',exact:true}).click();await expect(page).toHaveURL(/\/check-website$/);await expect(page.getByRole('heading',{level:1})).toHaveText('Know before you shop.');await page.goto(base);await page.getByRole('button',{name:'All categories',exact:true}).click();await expect(page.locator('.v-category')).toHaveCount(12);await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Open navigation'}).click();await page.getByRole('button',{name:'Discover',exact:true}).click();await expect(page.locator('#v-discover-menu')).toBeVisible();await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'Discover',exact:true})).toBeFocused();await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'Open navigation'})).toBeFocused();
-});
-test('fictional data, Indian pricing, image fallback and no API traffic',async({page})=>{
- const api:string[]=[];page.on('request',r=>{if(r.url().includes('/api/'))api.push(r.url());});await page.route('**/images/luggage.jpg',r=>r.abort()); await page.goto(base);await expect(page.getByText('₹6,499')).toBeVisible();await expect(page.locator('.v-sample-disclosure')).toContainText('Fictional');await page.locator('.v-product').last().scrollIntoViewIfNeeded();await expect(page.getByText('Image unavailable')).toBeVisible();expect(api).toEqual([]);await page.getByRole('button',{name:'Write a Review',exact:true}).click();await expect(page).toHaveURL(`${base}/write-a-review`);await expect(page.getByRole('heading',{level:1,name:'Write a review that helps.'})).toBeVisible();
+
+test('homepage mobile menu opens, navigates and closes', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(base);
+
+  const menuButton = page.getByRole('button', { name: 'Menu' });
+  await menuButton.click();
+  await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Browse categories', exact: true }).click();
+  await expect(page).toHaveURL(/#\/categories$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Explore categories');
 });
