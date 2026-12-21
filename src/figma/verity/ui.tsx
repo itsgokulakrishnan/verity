@@ -90,8 +90,24 @@ export function FilterPanel({title,count,reset,onClose,resultLabel,children,stic
   return onClose?<FilterDrawer title={title} heading={heading} onClose={onClose} footer={<div className="flex flex-wrap justify-between gap-2">{clear}<button type="button" className={primary} onClick={onClose}>{resultLabel||'Show results'} <Icon name="arrow" size={16}/></button></div>}>{fields}</FilterDrawer>:
     <aside aria-labelledby={id} className={`hidden min-w-0 flex-col rounded-2xl border border-line bg-white shadow-[0_8px_24px_-18px_#20306d70] lg:flex ${sticky?'sticky top-4 max-h-[calc(100dvh-2rem)]':''}`}><header className="shrink-0 rounded-t-2xl border-b border-line bg-[#f3f6ff] p-3">{heading}</header><div className="min-h-0 overflow-y-auto overscroll-contain">{fields}</div><div className="shrink-0 border-t border-line px-3 py-1">{clear}</div></aside>
 }
+const businessLogoArtwork: Record<string, ReactNode> = {
+  kaaru:<><path d="M10 20h28l-3 17H13l-3-17Z"/><path d="M8 20h32l-4-9H12l-4 9Z"/><path d="M12 11v9m8-9v9m8-9v9m8-9v9M18 37v-9h12v9"/></>,
+  loom:<><path d="M17 9h14l-2 30H19L17 9Z"/><path d="M15 14h18M14 20h20M14 26h20M15 32h18"/><path d="m18 10 12 28M30 10 18 38"/></>,
+  mitti:<><path d="M17 21h14l-2 17H19l-2-17Z"/><path d="M15 20h18v4H15z"/><path d="M24 19c-1-8 3-12 9-14-1 7-3 11-9 14Zm0 0c-1-6-5-8-10-9 1 5 4 8 10 9Z"/></>,
+  gul:<><path d="M24 11c0 6 3 9 9 9-6 0-9 3-9 9 0-6-3-9-9-9 6 0 9-3 9-9Z"/><path d="M24 29v10m-7 0h14"/><circle cx="24" cy="21" r="2"/></>,
+  raasta:<><circle cx="24" cy="24" r="16"/><path d="m29 17-3 10-10 4 4-10 9-4Z"/><path d="M24 8v4m0 24v4M8 24h4m24 0h4"/></>,
+  safar:<><circle cx="32" cy="15" r="6"/><path d="m7 36 11-15 7 9 5-6 11 12H7Z"/><path d="M11 39h26"/></>,
+  nivesh:<><rect x="9" y="15" width="30" height="23" rx="4"/><path d="M14 15v-4h21v4m-26 8h30m-11 7h6"/><circle cx="29" cy="30" r="1"/></>,
+  rupee:<><path d="M14 13h20M14 20h20m-18 0c0 7 4 10 12 10l-11 9"/><path d="M14 13c7 0 14 2 14 7"/></>,
+  byte:<><rect x="12" y="10" width="24" height="19" rx="2"/><path d="M8 35h32l-3 4H11l-3-4Z"/><path d="M19 16h10m-10 5h6"/></>,
+  cloud:<><path d="M15 31h19a7 7 0 0 0 0-14 11 11 0 0 0-21-2 8 8 0 0 0 2 16Z"/><path d="M15 31v8h22v-8m-17 0v-5h12v5"/></>,
+  aangan:<><path d="m8 23 16-14 16 14"/><path d="M13 21v18h22V21m-14 18V28h8v11"/><path d="M18 22h3m6 0h3"/></>,
+  ghar:<><path d="m9 23 15-13 15 13"/><path d="M14 21v18h20V21"/><path d="m35 11 1-4m3 7 4-1m-7 7 3 2"/></>,
+  neem:<><path d="M24 39V19"/><path d="M24 25C10 25 8 16 10 9c10 0 15 5 14 16Zm0-6c0-11 7-15 15-14 1 8-3 14-15 14Z"/><path d="M18 18 24 24m8-8-8 8"/></>,
+  saans:<><path d="M8 17h7c6 0 6 14 12 14h13"/><path d="M8 24h5c6 0 6 10 12 10h15"/><path d="M8 31h4c5 0 5 6 10 6h18"/></>,
+}
 export function Logo({ b, large=false }: {b:Business;large?:boolean}) {
-  return <span role="img" aria-label={`Illustrative logo for ${b.name}`} className={`relative grid shrink-0 place-items-center overflow-hidden rounded-xl font-extrabold ${large?'size-16 text-3xl sm:size-[76px]':'size-12 text-base'} ${b.tint}`}><span>{b.mark}</span><span aria-hidden="true" className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full border-2 border-white bg-white text-blue"><Icon name={getCategory(b.category)?.icon||'home'} size={12}/></span></span>
+  return <span role="img" aria-label={`Illustrative logo for ${b.name}`} className={`grid shrink-0 place-items-center rounded-xl p-2 ${large?'size-16 sm:size-[76px]':'size-12'} ${b.tint}`}><svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="size-full">{businessLogoArtwork[b.id]||<><circle cx="24" cy="24" r="16"/><text x="24" y="29" fill="currentColor" stroke="none" textAnchor="middle" fontSize="12" fontWeight="700">{b.mark}</text></>}</svg></span>
 }
 const ratingTones = {
   none:{fill:'bg-[#647087]',ink:'text-muted',surface:'bg-[#eef0f5]',onFill:'text-white'},

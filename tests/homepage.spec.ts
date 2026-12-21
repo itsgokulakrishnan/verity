@@ -44,7 +44,9 @@ test('homepage business cards show illustrative brand logos', async ({ page }) =
 
   const discovery = page.getByRole('heading', { name: 'Find businesses worth a closer look' }).locator('xpath=../../..');
   for (const business of ['Kaaru Market', 'Loom Lane', 'Mitti & More', 'Gul Studio']) {
-    await expect(discovery.getByRole('img', { name: `Illustrative logo for ${business}` })).toBeVisible();
+    const logo = discovery.getByRole('img', { name: `Illustrative logo for ${business}` });
+    await expect(logo).toBeVisible();
+    await expect(logo.locator('svg path').first()).toBeVisible();
   }
 });
 
