@@ -101,6 +101,7 @@ class ScreenBoundary extends Component<{children:ReactNode},{failed:boolean}> {
 export default function Verity() {
   const [route,setRoute]=useState(()=>window.location.hash.slice(1)||'/')
   const [,setLiveRevision]=useState(0)
+  const [liveDataStatus,setLiveDataStatus]=useState<'loading'|'ready'|'unavailable'>('loading')
   const [added,setAdded]=useState<Review[]>([]),[saved,setSaved]=useState<string[]>([]),[compared,setCompared]=useState<string[]>([]),[votes,setVotes]=useState<string[]>([]),[recent,setRecent]=useState<string[]>([])
   const [draft,setDraft]=useState<Draft|null>(null),[message,setMessage]=useState(''),[cookies,setCookies]=useState<CookieChoices>({analytics:false,personalisation:false})
   const [savedProducts,setSavedProducts]=useState<string[]>([])
@@ -120,7 +121,9 @@ export default function Verity() {
   useEffect(()=>{
     let active=true
     hydrateLiveVerityData().then(hydrated=>{
-      if(active&&hydrated)setLiveRevision(v=>v+1)
+      if(!active)return
+      if(hydrated)setLiveRevision(v=>v+1)
+      setLiveDataStatus(hydrated?'ready':'unavailable')
     })
     return()=>{active=false}
   },[])
@@ -128,6 +131,8 @@ export default function Verity() {
   useEffect(()=>{if(!message)return;const timeout=window.setTimeout(()=>setMessage(''),6500);return()=>window.clearTimeout(timeout)},[message])
   const b=first==='business'?getBusiness(id):undefined, review=first==='review'?reviews.find(r=>r.id===id):undefined
   const researchView=<Research key={route} path={path} params={params} store={s} added={experiences} questions={questions} compared={savedComparison} onCompare={(type,items)=>setSavedComparison(x=>({...x,[type]:items}))} onQuestion={(key,q)=>setQuestions(x=>({...x,[key]:[q,...(x[key]||[])]}))} onReview={r=>{setExperiences(x=>[r,...x]);window.location.hash=`#/review/${r.id}`}}/>
+  const businessLoadingState=<div className={`${shell} py-12`} role="status">Loading published business profile…</div>
+  const businessErrorState=<div className={`${shell} py-12`} role="alert"><p className="font-bold">Business profiles could not be loaded.</p><p className="mt-1 text-sm text-muted">Try again shortly.</p><button type="button" className={`${outline} mt-3`} onClick={()=>window.location.reload()}>Try again</button></div>
   let view:ReactNode
   if(path==='/')view=<Home s={s}/>
   else if(path==='/products'||path==='/search/products')view=<Products key={route} saved={savedProducts} reviews={experiences.filter(r=>r.type==='products')} comparisonIds={savedComparison.products} onCompare={items=>setSavedComparison(x=>({...x,products:items}))} onSave={model=>setSavedProducts(current=>toggle(current,model))} initialQuery={params.get('q')||''} initialKind={params.get('kind')||''}/>
@@ -139,6 +144,8 @@ export default function Verity() {
   else if(path==='/checker')view=<Checker s={s}/>
   else if(path==='/compare')view=<Comparison s={s}/>
   else if(b)view=<Profile key={b.id} b={b} s={s} tab={extra}/>
+  else if(first==='business'&&liveDataStatus==='loading')view=businessLoadingState
+  else if(first==='business'&&liveDataStatus==='unavailable')view=businessErrorState
   else if(review)view=<ReviewDetail key={review.id} r={review} s={s} editable={added.some(r=>r.id===review.id)} onUpdate={(key,text)=>setAdded(x=>x.map(r=>r.id===key?{...r,update:text}:r))}/>
   else if(path==='/write')view=<Write key={route} business={params.get('business')||''} draft={draft} save={setDraft} submit={r=>{
     const selected=getBusiness(r.business)
