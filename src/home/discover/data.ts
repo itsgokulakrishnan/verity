@@ -1,7 +1,30 @@
 import {businesses} from '../data/india';
 import type {Business} from '../types';
+import type {CompanyDirectoryRecord} from '../../api';
 export interface DiscoveryBusiness extends Business {identityVerified:boolean;purchaseCount:number;lastReviewed:string|null;concern:string}
 export const sampleDate='2026-12-17';
+export function discoveryBusinessesFromCompanies(records: CompanyDirectoryRecord[]): DiscoveryBusiness[] {
+ return records.map(record=>{
+  const reviewCount=Number(record.review_count)||0;
+  const evidenceCount=Math.min(reviewCount,Number(record.verified_review_count)||0);
+  const initials=record.name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase();
+  return {
+   id:record.slug,
+   name:record.name,
+   initials,
+   category:record.category,
+   domain:record.domain,
+   location:record.city||record.location,
+   rating:{score:Number(record.rating)||null,count:reviewCount},
+   evidence:{count:evidenceCount,total:reviewCount},
+   strength:record.description||'',
+   concern:'',
+   identityVerified:Boolean(record.verified),
+   purchaseCount:evidenceCount,
+   lastReviewed:null,
+  };
+ });
+}
 const extra=[
  ['raag-audio',true,168,'2026-12-16','Replacement stock can take a few days.'],
  ['malnad-coffee',true,135,'2026-12-14','Delivery dates occasionally slip.'],

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight, ArrowUpRight, BadgeCheck, ChevronRight, CircleHelp, FileCheck2, MapPin,
@@ -9,7 +9,8 @@ import { SearchBar } from '../components/SearchBar';
 import { BookmarkButton, StarRating } from '../components/Cards';
 import { ComparisonTray } from '../discover/ComparisonTray';
 import { businessesAreCompatible, useBusinessComparison } from '../discover/BusinessComparisonContext';
-import { categoryNames, locations, type DiscoveryBusiness } from '../discover/data';
+import { categoryNames, directory, discoveryBusinessesFromCompanies, locations, type DiscoveryBusiness } from '../discover/data';
+import { getCompanies } from '../../api';
 import { FilterControls } from '../discover/Filters';
 import { getRecentSearches, isInvalidWebsiteQuery, matchingCategories, rememberSearch, searchBusinesses, searchTerms } from '../discover/search';
 import { businessMemberships, categoryNodes, categoryPath } from '../categories/data';
@@ -123,12 +124,25 @@ export default function SearchResults() {
   const [comparisonNotice, setComparisonNotice] = useState('');
   const [profileBusiness, setProfileBusiness] = useState<DiscoveryBusiness | null>(null);
   const [loading, setLoading] = useState(false);
+  const [liveBusinesses, setLiveBusinesses] = useState<DiscoveryBusiness[]>(directory);
   const [destination, setDestination] = useState('');
   const drawer = useRef<HTMLDialogElement>(null);
   const profileDialog = useRef<HTMLDialogElement>(null);
   const futureDialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const { selectedIds, toggle } = useBusinessComparison();
+
+  useEffect(() => {
+    let active = true;
+    getCompanies()
+      .then(records => {
+        if (active) setLiveBusinesses(discoveryBusinessesFromCompanies(records));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const query = params.get('q') || '';
   const tab = ['all', 'businesses', 'categories'].includes(params.get('tab') || '')
@@ -144,8 +158,8 @@ export default function SearchResults() {
   if (!['', '50', '100', '200'].includes(filters.reviews)) filters.reviews = '';
   if (!['', '50', '80', '100'].includes(filters.evidence)) filters.evidence = '';
   if (!['relevance', 'highest', 'most', 'recent'].includes(filters.sort)) filters.sort = 'relevance';
-  const results = useMemo(() => searchBusinesses(filters), [
-    filters.q, filters.category, filters.location, filters.rating, filters.reviews, filters.evidence, filters.sort
+  const results = useMemo(() => searchBusinesses(filters, liveBusinesses), [
+    filters.q, filters.category, filters.location, filters.rating, filters.reviews, filters.evidence, filters.sort, liveBusinesses
   ]);
   const categories = useMemo(() => matchingCategories(query), [query]);
   const invalidQuery = query.length > 200 || isInvalidWebsiteQuery(query);

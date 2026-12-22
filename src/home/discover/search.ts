@@ -105,9 +105,9 @@ export interface BusinessSearchFilters {
   sort: string;
 }
 
-export function searchBusinesses(filters: BusinessSearchFilters) {
+export function searchBusinesses(filters: BusinessSearchFilters, source: DiscoveryBusiness[] = directory) {
   const terms = searchTerms(filters.q);
-  const matches = directory.filter(business => {
+  const matches = source.filter(business => {
     const text = businessSearchText(business);
     const evidencePercent = business.evidence.total
       ? business.evidence.count / business.evidence.total * 100

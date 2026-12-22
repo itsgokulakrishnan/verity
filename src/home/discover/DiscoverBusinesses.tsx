@@ -6,7 +6,8 @@ import {Header,Footer} from '../components/Layout';
 import {FilterControls} from './Filters';
 import {ListingCard} from './ListingCard';
 import {ComparisonTray} from './ComparisonTray';
-import {categoryNames,locations,filterBusinesses} from './data';
+import {categoryNames,locations,filterBusinesses,directory,discoveryBusinessesFromCompanies,type DiscoveryBusiness} from './data';
+import {getCompanies} from '../../api';
 import {useBusinessComparison} from './BusinessComparisonContext';
 import type {Filters} from './data';
 import {buildRequestBusinessUrlFromQuery} from '../request-business/requestBusinessUtils';
@@ -15,10 +16,10 @@ import './discover.css';
 const categoryIcons=[Sparkles,GraduationCap,Headphones,Shirt,Coffee,Armchair,Wrench,Laptop,Plane,Plane];
 const initial:Filters={q:'',category:'',location:'',rating:'',reviews:'',purchase:'',evidence:'',mode:'all',sort:'relevance'};
 export default function DiscoverBusinesses(){
- const navigate=useNavigate();const [params,setParams]=useSearchParams();const latestParams=useRef(params);useEffect(()=>{latestParams.current=params;},[params]);const filters={...initial};for(const key of Object.keys(initial) as (keyof Filters)[])filters[key]=params.get(key)||initial[key];
+ const navigate=useNavigate();const [params,setParams]=useSearchParams();const latestParams=useRef(params);const [liveBusinesses,setLiveBusinesses]=useState<DiscoveryBusiness[]>(directory);useEffect(()=>{latestParams.current=params;},[params]);useEffect(()=>{let active=true;getCompanies().then(records=>{if(active)setLiveBusinesses(discoveryBusinessesFromCompanies(records));}).catch(()=>{});return()=>{active=false};},[]);const filters={...initial};for(const key of Object.keys(initial) as (keyof Filters)[])filters[key]=params.get(key)||initial[key];
  if(!categoryNames.includes(filters.category))filters.category='';if(!locations.includes(filters.location))filters.location='';
  for(const [key,allowed] of Object.entries({rating:['','3','4','4.5'],reviews:['','50','100','200'],purchase:['','any','strong'],mode:['all','recent','evidence'],sort:['relevance','highest','most','recent']}))if(!allowed.includes(filters[key as keyof Filters]))filters[key as keyof Filters]=initial[key as keyof Filters];
- filters.evidence='';const results=filterBusinesses(filters),pages=Math.max(1,Math.ceil(results.length/6)),page=Math.min(pages,Math.max(1,Math.floor(Number(params.get('page')))||1));
+ filters.evidence='';const results=filterBusinesses(filters,liveBusinesses),pages=Math.max(1,Math.ceil(results.length/6)),page=Math.min(pages,Math.max(1,Math.floor(Number(params.get('page')))||1));
  const {selectedIds,toggle}=useBusinessComparison();const [comparisonNotice,setComparisonNotice]=useState('');const [destination,setDestination]=useState('');const drawer=useRef<HTMLDialogElement>(null),future=useRef<HTMLDialogElement>(null),resultsHeading=useRef<HTMLHeadingElement>(null);
  useEffect(()=>{window.scrollTo(0,0);},[]);
  function change(key:keyof Filters,value:string){const next=new URLSearchParams(latestParams.current);if(value&&value!==initial[key])next.set(key,value);else next.delete(key);next.delete('page');if(key==='mode')next.set('sort',value==='recent'?'recent':'relevance');latestParams.current=next;setParams(next,{replace:true});}
