@@ -2,6 +2,7 @@ import { getDatabase, initializeDatabase } from '../lib/db.js';
 
 export default async function handler(request, response) {
   if (request.method !== 'GET') return response.status(405).json({ error: 'Method not allowed.' });
+  response.setHeader('Cache-Control', 'no-store');
   try {
     await initializeDatabase();
     const sql = getDatabase();
@@ -15,7 +16,7 @@ export default async function handler(request, response) {
                 AND r.moderation_status = 'published') AS verified_review_count
       FROM companies c
       WHERE c.is_sample = FALSE AND c.listing_status = 'published'
-      ORDER BY review_count DESC
+      ORDER BY (c.workspace_id IS NOT NULL) DESC, c.created_at DESC NULLS LAST, c.review_count DESC
     `;
     return response.status(200).json(companies);
   } catch (error) {
