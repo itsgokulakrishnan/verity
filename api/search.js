@@ -1,4 +1,4 @@
-import { getDatabase, initializeDatabase } from '../lib/db.js';
+import { getDatabase, initializeDatabase, syncBusinessWorkspacesToCompanies } from '../lib/db.js';
 import { parseDiscoveryQuery } from '../lib/discovery.js';
 
 function valueOf(value) {
@@ -14,6 +14,7 @@ export default async function handler(request, response) {
 
   try {
     await initializeDatabase();
+    await syncBusinessWorkspacesToCompanies();
     const sql = getDatabase();
     const query = valueOf(request.query.q).trim();
     const scope = valueOf(request.query.scope).toLowerCase();

@@ -1,10 +1,11 @@
-import { getDatabase, initializeDatabase } from '../../lib/db.js';
+import { getDatabase, initializeDatabase, syncBusinessWorkspacesToCompanies } from '../../lib/db.js';
 
 export default async function handler(request, response) {
   if (request.method !== 'GET') return response.status(405).json({ error: 'Method not allowed.' });
   response.setHeader('Cache-Control', 'no-store');
   try {
     await initializeDatabase();
+    await syncBusinessWorkspacesToCompanies();
     const sql = getDatabase();
     const companies = await sql`
       SELECT c.name, c.slug, c.domain, c.category, c.location, c.city, c.rating, c.review_count,
